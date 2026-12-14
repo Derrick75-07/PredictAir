@@ -46,7 +46,8 @@ PredictAir/
 │   ├── step1_oled_test/
 │   ├── step2_rtc_test/
 │   ├── step3_pm_sensor/
-│   └── step4_dht11/
+│   ├── step4_dht11/
+│   └── step5_pir/
 ├── docs/                Wiring, parts list, photos
 ├── .gitignore
 └── README.md
@@ -62,8 +63,8 @@ The prototype is built and tested one module at a time. Each step has its own sk
 | 2 | DS3231 real-time clock | ✅ Working |
 | 3 | Panasonic SN-GCJA5 PM sensor | ✅ Working |
 | 4 | DHT11 temperature / humidity | ✅ Working |
-| 5 | PIR occupancy | ⏳ In progress |
-| 6 | ThingSpeak upload over Wi-Fi | ⬜ |
+| 5 | PIR occupancy | ✅ Working |
+| 6 | ThingSpeak upload over Wi-Fi | ⏳ In progress |
 | 7 | Servo window, LEDs, buzzer | ⬜ |
 | 8 | Ventilation % and 5-minute forecast | ⬜ |
 
