@@ -9,8 +9,10 @@ void outputsBegin() {
   allLedsOff();
   digitalWrite(PIN_LED_BOARD, LOW);
 
-  ledcAttach(PIN_BUZZER, 2000, 8);   // 2 kHz tone, works for active and passive buzzers
-  ledcAttach(PIN_SERVO, 50, 14);     // standard 50 Hz servo signal
+  // Channels 0 and 2 use different hardware timers, so the 50 Hz servo signal
+  // cannot change the buzzer's 2 kHz tone (channels 0 and 1 would share a timer).
+  ledcAttachChannel(PIN_SERVO, 50, 14, 0);
+  ledcAttachChannel(PIN_BUZZER, 2000, 8, 2);
   buzzer(false);
   servoRelease();
 }
