@@ -13,6 +13,7 @@ Open `PredictAir/PredictAir.ino` in the Arduino IDE. All tabs in the folder are 
 | `outputs.ino` | LEDs, servo window, buzzer, BOOT button, self-test |
 | `screen.ino` | OLED interface |
 | `demo.ino` | Guided demo scenes |
+| `log.ino` | Serial Monitor output: start-up checklist, table, events (or CSV) |
 | `cloud.ino` | ThingSpeak upload and internet time (compiled only when enabled) |
 | `secrets_example.h` | Template for `secrets.h` (Wi-Fi and API key) |
 
