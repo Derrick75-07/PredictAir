@@ -131,6 +131,9 @@ void startLearning() {
   countPm = countDht = 0;
   level = pendingLevel = LEVEL_GOOD;
   pendingSeconds = 0;
+  ventNeed = 0;
+  strcpy(reason, "Air is normal");
+  setWindow(WINDOW_SHUT);
   Serial.println("Learning the room baseline (30 s)...");
 }
 
