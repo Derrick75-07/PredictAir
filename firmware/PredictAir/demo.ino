@@ -36,6 +36,7 @@ void demoStop() {
   pendingSeconds = 0;
   clearHistory();
   Serial.println("=== DEMO END: back to live readings ===\n");
+  if (learning) startLearning();   // demo interrupted learning: start it again
 }
 
 int demoSceneCount()      { return SCENE_COUNT; }
