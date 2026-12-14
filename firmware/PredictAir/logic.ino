@@ -41,7 +41,6 @@ void decide() {
     ventNeed = temp;
     snprintf(reason, sizeof(reason), "Temperature +%.1fC", input.temperature - tempBase);
   }
-  if (ventNeed < WARN_AT) strcpy(reason, "Air is normal");
 
   // Target level, with hysteresis so it does not flicker at the boundaries
   Level target = level;
@@ -66,6 +65,8 @@ void decide() {
     if (target == LEVEL_ALERT) lastAlarmMs = 0;  // alarm straight away
     level = target;
   }
+
+  if (level == LEVEL_GOOD && ventNeed < WARN_AT) strcpy(reason, "Air is normal");
 
   setLeds(level);
   setWindow(level == LEVEL_GOOD ? WINDOW_SHUT : level == LEVEL_WARNING ? WINDOW_HALF : WINDOW_OPEN);
