@@ -30,7 +30,7 @@ const uint8_t PM_ADDR   = 0x33;     // Panasonic SN-GCJA5
 // ---------------------------------------------------------------------------
 const float PM_ALERT_RISE   = 15.0;   // µg/m³ PM2.5 (current or 5-min forecast)
 const float RH_ALERT_RISE   = 12.0;   // % relative humidity
-const float TEMP_ALERT_RISE = 2.4;    // °C
+const float TEMP_ALERT_RISE = 4.0;    // °C (DHT11 is only accurate to about ±2 °C)
 
 const int WARN_AT    = 33;            // ventilation need (%) to enter WARNING
 const int ALERT_AT   = 100;           // ... to enter ALERT
