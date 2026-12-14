@@ -25,6 +25,8 @@ Needs `g++` and Python 3 (Pillow for `render.py`).
 | `empty_alert` | Bad air in an empty room, then someone walks in | Silent while empty, alarm when they arrive |
 | `pm_unplug` | PM sensor unplugged for 40 s | Shows `--` and "no data", recovers |
 | `pm_garbage` | PM sensor returns invalid data | Values rejected |
+| `pm_fault`, `pm_fan_recovers`, `pm_fan_flaky` | PM sensor fan stops and restarts | PM ignored while the fan is faulty, no false alarm when it restarts |
+| `slow_drift` | Temperature and humidity creep up over 25 minutes | Stays GOOD: the baseline follows slow changes |
 | `no_pm`, `no_dht`, `no_rtc` | A part is missing | Keeps running with the rest |
 | `long_press` | BOOT held 3 s during ALERT | Re-learns with the window shut |
 | `bounce` | Noisy button contacts | One clean press |
@@ -44,5 +46,7 @@ Needs `g++` and Python 3 (Pillow for `render.py`).
 | CSV line every 6 s instead of 5 s | Counted in seconds |
 | Overlapping beeps, start-up waits and beep timer broken by `millis()` overflow | Overflow-safe timing |
 | One second of stale forecast after the demo | Live values refreshed in the same second |
+| Temperature ALERT at +2.4 °C, tighter than the DHT11's ±2 °C (seen on real hardware) | ALERT at +4 °C, baseline follows slow drift |
+| PM read 0 with the sensor fan stopped, then climbed when it restarted: false ALERT (seen on real hardware) | Fan status checked every 10 s, PM ignored until the fan has run for 20 s |
 
 The simulator checks logic, timing and screen layout. It cannot check wiring, power or real sensor accuracy.

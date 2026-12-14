@@ -10,6 +10,7 @@ uint32_t ledcTimerFreq[4], ledcTimerRes[4], ledcDuty[40];
 bool i2cPresent[128];
 float simPm25 = 10, simPm10 = 13;
 bool simPmGarbage = false;
+uint8_t simPmStatus = 0;
 int simI2cWrites = 0, simI2cBegins = 0;
 int simResetReason = ESP_RST_POWERON;
 bool simDhtPresent = true, simRtcPresent = true;
@@ -142,6 +143,24 @@ int main(int argc, char **argv) {
       else if (t >= 50010 && t < 50300) pinIn[PIN_BUTTON] = LOW;
       else if (t >= 50300 && t < 50310) pinIn[PIN_BUTTON] = (t % 2) ? LOW : HIGH;
       else pinIn[PIN_BUTTON] = HIGH;
+    };
+  }
+  if (sc == "slow_drift") {
+    endT = 1500000;
+    script = [&](uint32_t t) { double s = t / 1000.0; simTemp = 21 + std::min(3.0, s / 300); simRh = 52 + std::min(6.0, s / 200); };
+  }
+  if (sc == "pm_fault") { endT = 60000; simPmStatus = 0x03; }
+  if (sc == "pm_fan_recovers") { endT = 90000; script = [&](uint32_t t) { simPmStatus = t < 40000 ? 0xC3 : 0x00; }; }
+  if (sc == "pm_fan_flaky") {
+    endT = 260000;
+    script = [&](uint32_t t) {
+      double s = t / 1000.0;
+      bool fault = s < 40 || (s >= 120 && s < 150);
+      simPmStatus = fault ? 0xC3 : 0x00;
+      double since = s < 120 ? s - 40 : s - 150;
+      simPm25 = fault ? 0 : std::min(15.0, since * 1.5);
+      simPm10 = simPm25 * 1.3;
+      pirPulse(t, 0, 260000, 15000);
     };
   }
   if (sc == "wrap") { endT = 200000; script = [&](uint32_t t) { press(t, 60000, 200); pirPulse(t, 110000, 200000, 15000); }; }
