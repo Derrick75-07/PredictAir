@@ -1,22 +1,12 @@
-// PredictAir - Step 1: I2C scan + OLED test
-// Works on ESP32-C3, ESP32-S3 and classic ESP32 boards (pins picked automatically)
-// Library needed: "Adafruit SSD1306" (Library Manager installs Adafruit GFX with it)
+// PredictAir - Step 1: I2C bus scan + OLED test
+// Board: DOIT ESP32 DevKit V1 · Library: Adafruit SSD1306 · Wiring: docs/wiring.md
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
-// ---- I2C pins: chosen automatically for your board ----
-#if defined(CONFIG_IDF_TARGET_ESP32C3)
-  #define SDA_PIN 6
-  #define SCL_PIN 7
-#elif defined(CONFIG_IDF_TARGET_ESP32S3)
-  #define SDA_PIN 8
-  #define SCL_PIN 9
-#else                       // classic ESP32 (ESP32-WROOM-32 DevKit)
-  #define SDA_PIN 21
-  #define SCL_PIN 22
-#endif
+#define SDA_PIN 21
+#define SCL_PIN 22
 
 #define OLED_ADDR 0x3C      // change to 0x3D if the scan finds 0x3D
 
