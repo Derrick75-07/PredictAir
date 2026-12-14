@@ -1,29 +1,6 @@
-// PredictAir - Step 5 (v2): PIR occupancy + DHT11 + SN-GCJA5 PM + DS3231 RTC + OLED
-// Board: DOIT ESP32 DEVKIT V1  (I2C: SDA = GPIO21, SCL = GPIO22, DHT11 = GPIO4, PIR = GPIO27)
-// Libraries: Adafruit SSD1306, Adafruit GFX, RTClib,
-//            "DHT sensor library" by Adafruit (+ "Adafruit Unified Sensor")  - no new library for the PIR
-//
-// Grove DHT11 wiring (Grove cable colours):
-//   Black  GND -> GND
-//   Red    VCC -> 3V3
-//   White  NC  -> not connected
-//   Yellow SIG -> GPIO4
-//
-// HC-SR501 PIR wiring (pins under the white dome: VCC, OUT, GND):
-//   VCC -> VIN (5 V)
-//   OUT -> GPIO27   (the PIR outputs 3.3 V, safe for the ESP32)
-//   GND -> GND
-//   Jumper: set to H (repeat trigger). Time pot: fully anticlockwise (shortest).
-//
-// v2 fixes:
-//   - GPIO27 uses the ESP32's internal pull-down, so a loose OUT wire reads 'no motion'
-//     instead of floating HIGH (which looked like permanent motion).
-//   - 60 s PIR warm-up (the HC-SR501 needs up to a minute to settle).
-//   - Shows how long the PIR output has been HIGH, and warns if it never goes LOW
-//     (Time knob turned up, sensor facing you, or wiring problem).
-//
-// SN-GCJA5 wiring: pin 1 TX not connected, pin 2 SDA -> GPIO21, pin 3 SCL -> GPIO22,
-//                  pin 4 GND -> GND, pin 5 VDD -> VIN (5 V)
+// PredictAir - Step 5: HC-SR501 PIR occupancy + DHT11 + PM sensor + clock + OLED
+// Board: DOIT ESP32 DevKit V1 · Libraries: Adafruit SSD1306, RTClib, DHT sensor library
+// Wiring: docs/wiring.md · PIR jumper on H, time knob fully anticlockwise
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
