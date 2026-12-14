@@ -48,12 +48,20 @@ void readPm() {
     return;
   }
   pmFails = 0;
-  pmReady = true;
   static unsigned long lastHealthMs = 0;
-  if (lastHealthMs == 0 || millis() - lastHealthMs >= 30000) {   // check the fan and laser every 30 s
+  if (lastHealthMs == 0 || millis() - lastHealthMs >= 10000) {   // check the fan and laser every 10 s
     lastHealthMs = millis();
     checkPmHealth();
   }
+
+  // With the fan stopped the sensor reads 0, and just after it restarts the numbers climb
+  // for a while. Neither is real air, so PM is ignored until the fan has run for 20 s.
+  if (!pmHealthy || millis() - pmHealthySinceMs < PM_SETTLE_MS) {
+    pmReady = false;
+    live.pm25 = live.pm10 = NAN;
+    return;
+  }
+  pmReady = true;
   live.pm25 = smooth(live.pm25, raw25 / 1000.0);
   live.pm10 = smooth(live.pm10, raw10 / 1000.0);
 }
@@ -79,7 +87,13 @@ void checkPmHealth() {
       strcat(text, parts[i]);
     }
   }
+  bool wasHealthy = pmHealthy;
   pmHealthy = text[0] == 0;
+  if (pmHealthy && !wasHealthy) {                       // fan back: old values and trend are not real
+    pmHealthySinceMs = millis();
+    if (!demoActive) clearHistory();
+    basePm = NAN;
+  }
   if (pmHealthy) strcpy(text, "OK (fan, laser and detector working)");
   else if ((status & 3) == 3) strcat(text, " (fan not running properly: check 5 V on pin 5)");
   logStep("PM sensor", text);
@@ -185,8 +199,10 @@ void learnUpdate() {
   baseTemp     = countDht ? sumTemp / countDht : NAN;
   baseHumidity = countDht ? sumHumidity / countDht : NAN;
   learning = false;
-  char text[64];
-  snprintf(text, sizeof(text), "PM2.5 %.1f ug/m3 | %.1f C | %.0f %% humidity", basePm, baseTemp, baseHumidity);
+  char pm[24] = "PM2.5 later";                 // PM not ready yet: set from its first good reading
+  if (!isnan(basePm)) snprintf(pm, sizeof(pm), "PM2.5 %.1f ug/m3", basePm);
+  char text[80];
+  snprintf(text, sizeof(text), "%s | %.1f C | %.0f %% humidity", pm, baseTemp, baseHumidity);
   logStep("Normal air", text);
 }
 

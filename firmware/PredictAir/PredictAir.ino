@@ -22,6 +22,7 @@ DHT dht(PIN_DHT, DHT11);
 Reading live  = {NAN, NAN, NAN, NAN, NAN, false, false};
 Reading input = live;                  // what the logic uses: live readings or demo values
 bool pmReady = false, pmHealthy = true, dhtReady = false, rtcReady = false;
+unsigned long pmHealthySinceMs = 0;
 unsigned long lastMotionMs = 0;
 int pmFails = 0, dhtFails = 0;
 

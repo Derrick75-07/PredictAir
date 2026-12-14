@@ -191,8 +191,9 @@ void drawInfoLine() {
   oled.setTextSize(1);
   oled.setCursor(0, 56);
   if (infoPage == 0) {
-    if (!pmReady) oled.print("PM sensor: no data");
-    else if (!pmHealthy) oled.print("PM sensor fault");
+    if (!pmHealthy) oled.print("PM fan: check 5 V");
+    else if (pmFails >= 5) oled.print("PM sensor: no data");
+    else if (!pmReady) oled.print("PM sensor: starting");
     else oled.print(reason);
   } else if (infoPage == 1) {
     if (isnan(input.pmForecast)) oled.print("Forecast: waiting");

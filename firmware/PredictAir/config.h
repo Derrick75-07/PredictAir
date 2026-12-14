@@ -50,6 +50,7 @@ const int WINDOW_OPEN = 90;
 // ---------------------------------------------------------------------------
 const unsigned long LEARN_MS         = 30000;  // learn the room baseline at start-up
 const unsigned long PM_STARTUP_MS    = 10000;  // SN-GCJA5 needs ~8 s before data is valid
+const unsigned long PM_SETTLE_MS     = 20000;  // ignore PM for 20 s after the fan (re)starts
 const unsigned long PIR_WARMUP_MS    = 60000;
 const unsigned long OCCUPIED_HOLD_MS = 60000;  // room stays "occupied" 60 s after motion
 const unsigned long ALARM_REPEAT_MS  = 30000;

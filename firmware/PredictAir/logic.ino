@@ -17,6 +17,7 @@ float orDefault(float value, float fallback) {
 }
 
 void decide() {
+  if (isnan(basePm) && !isnan(input.pm25) && !demoActive) basePm = input.pm25;   // PM back after a fault
   float pmBase   = orDefault(basePm, 8);
   float tempBase = orDefault(baseTemp, 21);
   float rhBase   = orDefault(baseHumidity, 55);
