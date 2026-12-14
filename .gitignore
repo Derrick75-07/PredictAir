@@ -1,0 +1,23 @@
+# Secrets: Wi-Fi password and ThingSpeak API key. Never commit these.
+secrets.h
+**/secrets.h
+
+# Arduino / PlatformIO build output
+build/
+.pio/
+*.bin
+*.elf
+*.hex
+
+# Editors and OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Python (data logging / analysis)
+__pycache__/
+*.pyc
+.venv/
+venv/
