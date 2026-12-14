@@ -45,7 +45,8 @@ PredictAir/
 ├── firmware/            Arduino sketches, one folder per build step
 │   ├── step1_oled_test/
 │   ├── step2_rtc_test/
-│   └── step3_pm_sensor/
+│   ├── step3_pm_sensor/
+│   └── step4_dht11/
 ├── docs/                Wiring, parts list, photos
 ├── .gitignore
 └── README.md
@@ -60,8 +61,8 @@ The prototype is built and tested one module at a time. Each step has its own sk
 | 1 | OLED display + I2C bus scan | ✅ Working |
 | 2 | DS3231 real-time clock | ✅ Working |
 | 3 | Panasonic SN-GCJA5 PM sensor | ✅ Working |
-| 4 | DHT11 temperature / humidity | ⏳ In progress |
-| 5 | PIR occupancy | ⬜ |
+| 4 | DHT11 temperature / humidity | ✅ Working |
+| 5 | PIR occupancy | ⏳ In progress |
 | 6 | ThingSpeak upload over Wi-Fi | ⬜ |
 | 7 | Servo window, LEDs, buzzer | ⬜ |
 | 8 | Ventilation % and 5-minute forecast | ⬜ |
