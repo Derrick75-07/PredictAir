@@ -1,0 +1,48 @@
+# Firmware simulator
+
+The final firmware is compiled for a PC with simulated hardware: sensors, I2C bus, OLED, LEDs, servo, buzzer, button and the ESP32 PWM timers. Each scenario runs the real `firmware/PredictAir` code second by second and records the level, ventilation need, window, LEDs, beeps and every OLED frame.
+
+```
+cd test
+./run.sh            # all scenarios
+./run.sh demo       # one scenario
+python3 render.py demo 52,68,75,100   # OLED frames at those seconds -> out/demo.sheet.png
+```
+
+Needs `g++` and Python 3 (Pillow for `render.py`).
+
+## Scenarios
+
+| Scenario | What happens | Checked |
+|---|---|---|
+| `boot` | Normal start-up in clean air | Self-test, 30 s learning, GOOD, window shut |
+| `brownout` | Restart after a power dip | Warning screen, then normal start |
+| `demo` | Short BOOT press after learning | All 7 scenes, levels, window, beeps, ends in GOOD |
+| `demo_learning` | Demo started during learning | Learning starts again after the demo |
+| `demo_stop` | Demo stopped half way | Back to live readings |
+| `rising_pm` | PM2.5 climbs slowly, then falls | Forecast warns early, alarm stops repeating once air improves |
+| `kettle` | Humidity jumps with people in the room | ALERT, repeating alarm, all-clear beep |
+| `empty_alert` | Bad air in an empty room, then someone walks in | Silent while empty, alarm when they arrive |
+| `pm_unplug` | PM sensor unplugged for 40 s | Shows `--` and "no data", recovers |
+| `pm_garbage` | PM sensor returns invalid data | Values rejected |
+| `no_pm`, `no_dht`, `no_rtc` | A part is missing | Keeps running with the rest |
+| `long_press` | BOOT held 3 s during ALERT | Re-learns with the window shut |
+| `bounce` | Noisy button contacts | One clean press |
+| `wrap` | `millis()` overflows (after 49.7 days) | Timers keep working |
+
+## Bugs found and fixed
+
+| Bug | Fix |
+|---|---|
+| Servo and buzzer shared one PWM timer, so the buzzer ran at 50 Hz | Separate PWM channels on separate timers |
+| Starting the demo during learning skipped the room baseline | Learning restarts after the demo |
+| Re-learning kept the window open with the green LED on | Window shuts when learning starts |
+| Unplugged PM sensor kept showing its last value; I2C reset every 5 s | Shows `--` and "PM sensor: no data"; reset every 30 s |
+| Forecast jumped 9 µg/m³ when a trend crossed the noise limit | Noise limit subtracted, forecast changes smoothly |
+| Alarm repeated while the air was already improving | Repeats only while still at the ALERT limit |
+| Screen said "Air is normal" during WARNING | Text matches the level |
+| CSV line every 6 s instead of 5 s | Counted in seconds |
+| Overlapping beeps, start-up waits and beep timer broken by `millis()` overflow | Overflow-safe timing |
+| One second of stale forecast after the demo | Live values refreshed in the same second |
+
+The simulator checks logic, timing and screen layout. It cannot check wiring, power or real sensor accuracy.
