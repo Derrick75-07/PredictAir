@@ -58,8 +58,8 @@ void readPm() {
   live.pm10 = smooth(live.pm10, raw10 / 1000.0);
 }
 
-// Status register 0x26 holds 2 bits each for the sensor, photodiode, laser and fan:
-// 0 or 1 = working, 2 or 3 = fault.
+// Status register 0x26 holds 2 bits each for the sensor, photodiode, laser and fan.
+// Photodiode and laser: 2 or 3 = fault. Fan: 2 = calibrating, 3 = not running properly.
 void checkPmHealth() {
   Wire.beginTransmission(PM_ADDR);
   Wire.write(0x26);
@@ -73,14 +73,15 @@ void checkPmHealth() {
   const char *parts[] = {"detector", "laser", "fan"};   // bits 5-4, 3-2, 1-0
   char text[80] = "";
   for (int i = 0; i < 3; i++) {
-    if (((status >> (4 - 2 * i)) & 3) >= 2) {
+    int value = (status >> (4 - 2 * i)) & 3;
+    if (value == 3 || (value == 2 && i < 2)) {
       strcat(text, text[0] ? ", " : "FAULT: ");
       strcat(text, parts[i]);
     }
   }
   pmHealthy = text[0] == 0;
   if (pmHealthy) strcpy(text, "OK (fan, laser and detector working)");
-  else if ((status & 3) >= 2) strcat(text, " (fan not running properly: check 5 V on pin 5)");
+  else if ((status & 3) == 3) strcat(text, " (fan not running properly: check 5 V on pin 5)");
   logStep("PM sensor", text);
 }
 
