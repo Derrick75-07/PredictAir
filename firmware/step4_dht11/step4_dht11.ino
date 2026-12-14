@@ -1,16 +1,6 @@
-// PredictAir - Step 4: DHT11 temperature/humidity + SN-GCJA5 PM + DS3231 RTC + OLED
-// Board: DOIT ESP32 DEVKIT V1  (I2C: SDA = GPIO21, SCL = GPIO22, DHT11 data = GPIO4)
-// Libraries: Adafruit SSD1306, Adafruit GFX, RTClib,
-//            "DHT sensor library" by Adafruit (+ "Adafruit Unified Sensor")
-//
-// Grove DHT11 wiring (Grove cable colours):
-//   Black  GND -> GND
-//   Red    VCC -> 3V3
-//   White  NC  -> not connected
-//   Yellow SIG -> GPIO4
-//
-// SN-GCJA5 wiring: pin 1 TX not connected, pin 2 SDA -> GPIO21, pin 3 SCL -> GPIO22,
-//                  pin 4 GND -> GND, pin 5 VDD -> VIN (5 V)
+// PredictAir - Step 4: DHT11 temperature and humidity + PM sensor + clock + OLED
+// Board: DOIT ESP32 DevKit V1 · Libraries: Adafruit SSD1306, RTClib, DHT sensor library
+// Wiring: docs/wiring.md
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
