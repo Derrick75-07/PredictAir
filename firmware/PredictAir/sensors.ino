@@ -49,9 +49,9 @@ void readPm() {
   }
   pmFails = 0;
   pmReady = true;
-  static bool checked = false;
-  if (!checked) {
-    checked = true;
+  static unsigned long lastHealthMs = 0;
+  if (lastHealthMs == 0 || millis() - lastHealthMs >= 30000) {   // check the fan and laser every 30 s
+    lastHealthMs = millis();
     checkPmHealth();
   }
   live.pm25 = smooth(live.pm25, raw25 / 1000.0);
@@ -66,16 +66,22 @@ void checkPmHealth() {
   if (Wire.endTransmission(false) != 0 || Wire.requestFrom(PM_ADDR, (uint8_t)1) != 1) return;
   uint8_t status = Wire.read();
 
-  const char *parts[] = {"sensor", "detector", "laser", "fan"};
-  for (int i = 0; i < 4; i++) {
-    if (((status >> (6 - 2 * i)) & 3) >= 2) {
-      pmHealthy = false;
-      char text[48];
-      snprintf(text, sizeof(text), "%s FAULT (status 0x%02X)", parts[i], status);
-      logStep("PM sensor", text);
+  static int lastStatus = -1;
+  if (status == lastStatus) return;                     // only report changes
+  lastStatus = status;
+
+  const char *parts[] = {"detector", "laser", "fan"};   // bits 5-4, 3-2, 1-0
+  char text[80] = "";
+  for (int i = 0; i < 3; i++) {
+    if (((status >> (4 - 2 * i)) & 3) >= 2) {
+      strcat(text, text[0] ? ", " : "FAULT: ");
+      strcat(text, parts[i]);
     }
   }
-  if (pmHealthy) logStep("PM sensor", "OK (fan, laser and detector working)");
+  pmHealthy = text[0] == 0;
+  if (pmHealthy) strcpy(text, "OK (fan, laser and detector working)");
+  else if ((status & 3) >= 2) strcat(text, " (fan not running properly: check 5 V on pin 5)");
+  logStep("PM sensor", text);
 }
 
 void resetI2C() {
