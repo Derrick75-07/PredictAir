@@ -21,3 +21,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# simulator output
+test/build/
+test/out/
