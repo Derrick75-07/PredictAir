@@ -68,6 +68,12 @@ void decide() {
 
   if (level == LEVEL_GOOD && ventNeed < WARN_AT) strcpy(reason, "Air is normal");
 
+  if (level == LEVEL_GOOD && !demoActive) {
+    followBaseline(basePm, input.pm25);
+    followBaseline(baseTemp, input.temperature);
+    followBaseline(baseHumidity, input.humidity);
+  }
+
   setLeds(level);
   setWindow(level == LEVEL_GOOD ? WINDOW_SHUT : level == LEVEL_WARNING ? WINDOW_HALF : WINDOW_OPEN);
 

@@ -155,6 +155,14 @@ void learnUpdate() {
   Serial.printf("Baseline: PM2.5 %.1f µg/m³, %.1f °C, %.0f %%RH\n", basePm, baseTemp, baseHumidity);
 }
 
+// While the air is GOOD the baseline slowly follows the room, so slow changes
+// (evening cooling, sensors warming up) never cause an alarm. Fast changes still do.
+void followBaseline(float &base, float value) {
+  if (isnan(value)) return;
+  if (isnan(base)) base = value;
+  else base += (value - base) / BASELINE_FOLLOW_S;
+}
+
 int learnProgress() {
   return constrain((int)((millis() - learnStartMs) * 100 / LEARN_MS), 0, 100);
 }

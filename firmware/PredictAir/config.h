@@ -58,6 +58,7 @@ const int CONFIRM_SECONDS = 3;                 // a new level must hold this lon
 const int HISTORY_LEN     = 60;                // seconds of PM2.5 kept for graph + forecast
 const float FORECAST_MIN_SLOPE = 0.03;         // µg/m³ per second; smaller trends are noise
 const float SMOOTHING = 0.3;                   // 0..1, higher = follows changes faster
+const float BASELINE_FOLLOW_S = 300;           // while GOOD, the baseline follows slow changes (~5 min)
 
 // ---------------------------------------------------------------------------
 // Types
