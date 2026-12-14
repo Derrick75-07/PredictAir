@@ -43,7 +43,9 @@ Full pin map: [`docs/wiring.md`](docs/wiring.md) · Parts list: [`docs/parts-lis
 ```
 PredictAir/
 ├── firmware/            Arduino sketches, one folder per build step
-│   └── step1_oled_test/
+│   ├── step1_oled_test/
+│   ├── step2_rtc_test/
+│   └── step3_pm_sensor/
 ├── docs/                Wiring, parts list, photos
 ├── .gitignore
 └── README.md
@@ -56,9 +58,9 @@ The prototype is built and tested one module at a time. Each step has its own sk
 | Step | Module | Status |
 |---|---|---|
 | 1 | OLED display + I2C bus scan | ✅ Working |
-| 2 | DS3231 real-time clock | ⏳ In progress |
-| 3 | Panasonic SN-GCJA5 PM sensor | ⬜ |
-| 4 | DHT11 temperature / humidity | ⬜ |
+| 2 | DS3231 real-time clock | ✅ Working |
+| 3 | Panasonic SN-GCJA5 PM sensor | ✅ Working |
+| 4 | DHT11 temperature / humidity | ⏳ In progress |
 | 5 | PIR occupancy | ⬜ |
 | 6 | ThingSpeak upload over Wi-Fi | ⬜ |
 | 7 | Servo window, LEDs, buzzer | ⬜ |
