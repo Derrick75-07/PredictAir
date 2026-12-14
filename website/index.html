@@ -289,7 +289,7 @@ function inputs(i, t) {
   if (i === 3) { v.pm += 7 + Math.min(t * .4, 4); v.f = v.pm + 10; }
   if (i === 4) { v.pm += 3; v.f = v.pm; v.rh += 13 + Math.min(t, 1); }
   if (i === 5) { v.occ = false; v.pm += 3; v.f = v.pm; v.rh += 14; }
-  if (i === 6) v.rh += Math.max(14 - t * 1.6, 0);
+  if (i === 6) v.rh += Math.max(11 - t * 1.2, 0);
   return v;
 }
 
