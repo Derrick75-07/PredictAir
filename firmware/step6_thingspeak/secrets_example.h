@@ -1,10 +1,7 @@
-// secrets_example.h
-// 1. In Arduino IDE, add a new tab to the step6 sketch called  secrets.h
-// 2. Paste this in and fill in your own values.
-// 3. Never commit secrets.h - it is listed in .gitignore.
-
 #pragma once
+// Copy this file to secrets.h (same folder) and fill in your values.
+// secrets.h is listed in .gitignore and is never committed.
 
-#define WIFI_SSID      "your-wifi-name"
+#define WIFI_SSID      "your-wifi-name"        // 2.4 GHz networks only
 #define WIFI_PASSWORD  "your-wifi-password"
-#define TS_WRITE_KEY   "YOUR16CHARWRITEKEY"   // ThingSpeak > your channel > API Keys > Write API Key
+#define TS_WRITE_KEY   "YOUR_WRITE_API_KEY"    // ThingSpeak > Channel > API Keys
