@@ -105,6 +105,7 @@ void drawHeader(const char *word) {
     oled.setCursor(104, 8);
     oled.printf("%d/%d", demoScene + 1, demoSceneCount());
     oled.setTextColor(SSD1306_WHITE);
+    if (input.occupied || input.motion) iconPerson(87, 0, input.motion);
     return;
   }
 

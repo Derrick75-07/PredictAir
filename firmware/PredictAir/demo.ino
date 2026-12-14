@@ -94,7 +94,7 @@ void demoUpdate() {
       input.humidity = rh + 14;
       break;
     case 6:   // air clears: ALERT -> WARNING -> GOOD
-      input.humidity = rh + max(14.0f - t * 1.6f, 0.0f);
+      input.humidity = rh + max(11.0f - t * 1.2f, 0.0f);
       break;
   }
 }
