@@ -5,6 +5,7 @@ Each folder is a self-contained Arduino sketch that tests one part of the system
 | Folder | What it does | Libraries |
 |---|---|---|
 | `step1_oled_test/` | Scans the I2C bus and shows text and an uptime counter on the OLED | Adafruit SSD1306, Adafruit GFX |
+| `step2_rtc_test/` | Reads the DS3231 real-time clock and shows the time, date and RTC temperature on the OLED | Adafruit SSD1306, Adafruit GFX, RTClib |
 
 ## Board settings
 
