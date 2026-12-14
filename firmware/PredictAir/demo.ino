@@ -50,7 +50,6 @@ void demoUpdate() {
     t = 0;
     if (demoScene >= SCENE_COUNT) {
       demoStop();
-      input = live;
       return;
     }
     Serial.printf("Scene %d/%d %s: %s\n", demoScene + 1, SCENE_COUNT, scenes[demoScene].title, scenes[demoScene].caption);

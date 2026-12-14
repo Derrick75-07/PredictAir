@@ -104,13 +104,12 @@ void loop() {
 
   readPm();
 
-  if (demoActive) {
-    demoUpdate();
-  } else {
+  if (demoActive) demoUpdate();   // may end the demo
+  if (!demoActive) {
     live.pmForecast = forecastPm();
     input = live;
   }
-  addToHistory(input.pm25);
+  if (demoActive || pmReady) addToHistory(input.pm25);
 
   if (learning && !demoActive) {
     learnUpdate();
