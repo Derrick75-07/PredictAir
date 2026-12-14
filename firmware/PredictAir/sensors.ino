@@ -5,6 +5,7 @@ void sensorsBegin() {
   dht.begin();
   rtcReady = rtc.begin();
   if (rtcReady && rtc.lostPower()) rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+  logStep("Clock", rtcReady ? timeText() : "not found (time shows --:--:--)");
 }
 
 float smooth(float oldValue, float newValue) {
@@ -69,14 +70,16 @@ void checkPmHealth() {
   for (int i = 0; i < 4; i++) {
     if (((status >> (6 - 2 * i)) & 3) >= 2) {
       pmHealthy = false;
-      Serial.printf("PM sensor ......... %s FAULT (status 0x%02X)\n", parts[i], status);
+      char text[48];
+      snprintf(text, sizeof(text), "%s FAULT (status 0x%02X)", parts[i], status);
+      logStep("PM sensor", text);
     }
   }
-  if (pmHealthy) Serial.println("PM sensor ......... OK (fan, laser and detector working)");
+  if (pmHealthy) logStep("PM sensor", "OK (fan, laser and detector working)");
 }
 
 void resetI2C() {
-  Serial.println("I2C bus reset");
+  logEvent("PM sensor not answering, I2C bus reset");
   Wire.end();
   delay(10);
   Wire.begin(PIN_SDA, PIN_SCL);
@@ -162,7 +165,7 @@ void startLearning() {
   ventNeed = 0;
   strcpy(reason, "Air is normal");
   setWindow(WINDOW_SHUT);
-  Serial.println("Learning the room baseline (30 s)...");
+  logStep("Learning", "measuring normal air in this room for 30 s...");
 }
 
 void learnUpdate() {
@@ -175,7 +178,9 @@ void learnUpdate() {
   baseTemp     = countDht ? sumTemp / countDht : NAN;
   baseHumidity = countDht ? sumHumidity / countDht : NAN;
   learning = false;
-  Serial.printf("Baseline: PM2.5 %.1f µg/m³, %.1f °C, %.0f %%RH\n", basePm, baseTemp, baseHumidity);
+  char text[64];
+  snprintf(text, sizeof(text), "PM2.5 %.1f ug/m3 | %.1f C | %.0f %% humidity", basePm, baseTemp, baseHumidity);
+  logStep("Normal air", text);
 }
 
 // While the air is GOOD the baseline slowly follows the room, so slow changes

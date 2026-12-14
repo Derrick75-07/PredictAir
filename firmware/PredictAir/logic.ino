@@ -60,7 +60,9 @@ void decide() {
 
   int confirmSeconds = demoActive ? 2 : CONFIRM_SECONDS;
   if (target != level && pendingSeconds >= confirmSeconds) {
-    Serial.printf("%s -> %s (%s)\n", levelName(level), levelName(target), reason);
+    char text[64];
+    snprintf(text, sizeof(text), "%s -> %s  (%s)", levelName(level), levelName(target), reason);
+    logEvent(text);
     if (level == LEVEL_ALERT) beep(1);          // "all clear"
     if (target == LEVEL_ALERT) lastAlarmMs = 0;  // alarm straight away
     level = target;
@@ -85,5 +87,6 @@ void decide() {
   if (level == LEVEL_ALERT && someoneHere && due) {
     beep(3);
     lastAlarmMs = millis();
+    logEvent("ALARM: 3 beeps, someone is in the room");
   }
 }

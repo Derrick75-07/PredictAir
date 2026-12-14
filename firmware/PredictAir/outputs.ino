@@ -146,4 +146,5 @@ void selfTest() {
   delay(150);
   buzzer(false);
   delay(500);
+  logStep("Self-test", "LEDs, window and buzzer done");
 }

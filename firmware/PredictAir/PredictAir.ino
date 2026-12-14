@@ -62,12 +62,12 @@ bool cloudLastOk = false;
 unsigned long cloudUploads = 0;
 
 unsigned long lastTickMs = 0, lastDhtMs = 0;
-int logSeconds = 0;
 
 void setup() {
   outputsBegin();
   Serial.begin(115200);
   delay(300);
+  logBanner();
 
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(100000);
@@ -76,7 +76,7 @@ void setup() {
   screenBegin();
   screenSplash();
   if (esp_reset_reason() == ESP_RST_BROWNOUT) {
-    Serial.println("Warning: last restart was a brownout (5 V supply dipped)");
+    logStep("Power", "WARNING: last restart was a brownout (5 V supply dipped)");
     screenMessage("POWER DIP", "Check 470uF cap + USB");
     delay(3000);
   }
@@ -85,8 +85,6 @@ void setup() {
   selfTest();
   cloudBegin();
   startLearning();
-
-  Serial.println("time,level,vent_pct,pm25,pm25_forecast,pm10,temp_c,humidity_pct,occupied,window_deg,reason");
 }
 
 void loop() {
@@ -120,12 +118,4 @@ void loop() {
 
   screenUpdate();
   logLine();
-}
-
-void logLine() {
-  if (demoActive || learning || ++logSeconds < 5) return;   // one line every 5 seconds
-  logSeconds = 0;
-  Serial.printf("%s,%s,%d,%.1f,%.1f,%.1f,%.1f,%.0f,%d,%d,%s\n",
-                timeText(), levelName(level), ventNeed, input.pm25, input.pmForecast, input.pm10,
-                input.temperature, input.humidity, input.occupied, windowAngle, reason);
 }

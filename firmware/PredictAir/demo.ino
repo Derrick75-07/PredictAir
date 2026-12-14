@@ -26,8 +26,9 @@ void demoStart() {
   pendingSeconds = 0;
   lastAlarmMs = 0;
   clearHistory();
-  Serial.println("\n=== DEMO START ===");
-  Serial.printf("Scene 1/%d %s: %s\n", SCENE_COUNT, scenes[0].title, scenes[0].caption);
+  Serial.println();
+  logStep("Demo", "started (simulated readings, real outputs)");
+  logScene();
 }
 
 void demoStop() {
@@ -35,11 +36,16 @@ void demoStop() {
   level = pendingLevel = LEVEL_GOOD;
   pendingSeconds = 0;
   clearHistory();
-  Serial.println("=== DEMO END: back to live readings ===\n");
+  logStep("Demo", "finished, back to live readings");
+  logRestartTable();
   if (learning) startLearning();   // demo interrupted learning: start it again
 }
 
 int demoSceneCount()      { return SCENE_COUNT; }
+
+void logScene() {
+  Serial.printf("  Scene %d/%d  %-11s %s\n", demoScene + 1, SCENE_COUNT, scenes[demoScene].title, scenes[demoScene].caption);
+}
 const char *demoCaption() { return scenes[demoScene].caption; }
 
 void demoUpdate() {
@@ -52,7 +58,7 @@ void demoUpdate() {
       demoStop();
       return;
     }
-    Serial.printf("Scene %d/%d %s: %s\n", demoScene + 1, SCENE_COUNT, scenes[demoScene].title, scenes[demoScene].caption);
+    logScene();
   }
 
   float pm = orDefault(basePm, 8);
