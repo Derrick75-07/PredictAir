@@ -40,10 +40,11 @@ void readPm() {
   uint32_t raw10 = ok ? readUint32(data + 8) : 0xFFFFFFFF;
   if (raw25 == 0xFFFFFFFF || raw10 == 0xFFFFFFFF || raw25 > 2000000) {   // bad read
     pmReady = false;
-    if (++i2cErrors >= 5) resetI2C();
+    if (++pmFails >= 5) live.pm25 = live.pm10 = NAN;   // sensor gone: show "--", not an old value
+    if (pmFails % 30 == 5) resetI2C();                 // try a bus reset, then every 30 s
     return;
   }
-  i2cErrors = 0;
+  pmFails = 0;
   pmReady = true;
   live.pm25 = smooth(live.pm25, raw25 / 1000.0);
   live.pm10 = smooth(live.pm10, raw10 / 1000.0);
@@ -56,7 +57,6 @@ void resetI2C() {
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(100000);
   Wire.setTimeOut(50);
-  i2cErrors = 0;
 }
 
 // --- DHT11 -------------------------------------------------------------------

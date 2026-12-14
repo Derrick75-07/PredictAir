@@ -23,7 +23,7 @@ Reading live  = {NAN, NAN, NAN, NAN, NAN, false, false};
 Reading input = live;                  // what the logic uses: live readings or demo values
 bool pmReady = false, dhtReady = false, rtcReady = false;
 unsigned long lastMotionMs = 0;
-int i2cErrors = 0, dhtFails = 0;
+int pmFails = 0, dhtFails = 0;
 
 float pmHistory[HISTORY_LEN];          // newest value at the end
 int historyCount = 0;
