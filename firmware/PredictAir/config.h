@@ -52,6 +52,7 @@ const unsigned long PM_STARTUP_MS    = 10000;  // SN-GCJA5 needs ~8 s before dat
 const unsigned long PIR_WARMUP_MS    = 60000;
 const unsigned long OCCUPIED_HOLD_MS = 60000;  // room stays "occupied" 60 s after motion
 const unsigned long ALARM_REPEAT_MS  = 30000;
+const unsigned long DEMO_ALARM_REPEAT_MS = 10000;
 const unsigned long LONG_PRESS_MS    = 3000;
 const int CONFIRM_SECONDS = 3;                 // a new level must hold this long
 const int HISTORY_LEN     = 60;                // seconds of PM2.5 kept for graph + forecast

@@ -70,9 +70,12 @@ void decide() {
   setLeds(level);
   setWindow(level == LEVEL_GOOD ? WINDOW_SHUT : level == LEVEL_WARNING ? WINDOW_HALF : WINDOW_OPEN);
 
-  // Alarm only when someone is there to hear it
+  // Alarm only when someone is there to hear it. It repeats only while the air is
+  // still at the ALERT limit, not while it is already getting better.
   bool someoneHere = input.occupied || input.motion;
-  if (level == LEVEL_ALERT && someoneHere && (lastAlarmMs == 0 || millis() - lastAlarmMs >= ALARM_REPEAT_MS)) {
+  unsigned long repeatMs = demoActive ? DEMO_ALARM_REPEAT_MS : ALARM_REPEAT_MS;
+  bool due = lastAlarmMs == 0 || (ventNeed >= ALERT_AT && millis() - lastAlarmMs >= repeatMs);
+  if (level == LEVEL_ALERT && someoneHere && due) {
     beep(3);
     lastAlarmMs = millis();
   }
