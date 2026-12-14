@@ -64,8 +64,9 @@ void buzzer(bool on) {
 }
 
 void beep(int times) {
+  buzzer(false);
   beepToggles = times * 2;
-  beepToggleMs = 0;
+  beepToggleMs = millis() - 120;   // first beep starts straight away
 }
 
 // --- Runs every loop pass, never blocks --------------------------------------------
@@ -81,10 +82,10 @@ void outputsUpdate() {
     }
   }
 
-  if (beepToggles > 0 && millis() >= beepToggleMs) {
+  if (beepToggles > 0 && millis() - beepToggleMs >= 120) {
     buzzer(!buzzerOn);
     beepToggles--;
-    beepToggleMs = millis() + 120;
+    beepToggleMs = millis();
     if (beepToggles == 0) buzzer(false);
   }
 }
