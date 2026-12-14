@@ -1,22 +1,6 @@
-// PredictAir - Step 3 (v2): Panasonic SN-GCJA5 PM sensor + DS3231 RTC + OLED
-// Board: DOIT ESP32 DEVKIT V1  (I2C: SDA = GPIO21, SCL = GPIO22)
-// Libraries: Adafruit SSD1306, Adafruit GFX, RTClib (already installed)
-//
-// SN-GCJA5 wiring (5-pin connector, count from the TX end):
-//   Pin 1 TX  -> not connected
-//   Pin 2 SDA -> GPIO21
-//   Pin 3 SCL -> GPIO22
-//   Pin 4 GND -> GND
-//   Pin 5 VDD -> VIN (5 V)   <-- must be 5 V, never 3V3
-//
-// What v2 fixes:
-//   - Reads the PM sensor the way it expects (repeated start, one 12-byte block).
-//   - Throws away invalid readings (e.g. 4294967 from an empty bus) instead of showing them.
-//   - Waits for the sensor's start-up time before trusting the data.
-//   - Fixed screen layout: numbers can no longer run into other text.
-//   - Non-blocking loop with an uptime counter, so you can see it is alive.
-//   - Shows WHY the board last restarted (power, brownout, crash...) on screen and Serial.
-//   - Detects a frozen clock and recovers the I2C bus after repeated errors.
+// PredictAir - Step 3: Panasonic SN-GCJA5 PM sensor + clock + OLED
+// Board: DOIT ESP32 DevKit V1 · Libraries: Adafruit SSD1306, RTClib · Wiring: docs/wiring.md
+// The SN-GCJA5 must be powered from 5 V (VIN), never 3V3.
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
