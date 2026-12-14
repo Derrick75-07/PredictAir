@@ -61,7 +61,8 @@ unsigned long demoSceneMs = 0;
 bool cloudLastOk = false;
 unsigned long cloudUploads = 0;
 
-unsigned long lastTickMs = 0, lastDhtMs = 0, lastLogMs = 0;
+unsigned long lastTickMs = 0, lastDhtMs = 0;
+int logSeconds = 0;
 
 void setup() {
   outputsBegin();
@@ -122,8 +123,8 @@ void loop() {
 }
 
 void logLine() {
-  if (demoActive || learning || millis() - lastLogMs < 5000) return;
-  lastLogMs = millis();
+  if (demoActive || learning || ++logSeconds < 5) return;   // one line every 5 seconds
+  logSeconds = 0;
   Serial.printf("%s,%s,%d,%.1f,%.1f,%.1f,%.1f,%.0f,%d,%d\n",
                 timeText(), levelName(level), ventNeed, input.pm25, input.pmForecast, input.pm10,
                 input.temperature, input.humidity, input.occupied, windowAngle);
