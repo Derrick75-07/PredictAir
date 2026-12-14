@@ -36,13 +36,20 @@ void addField(String &url, int field, float value) {
 }
 
 void cloudUpdate() {
+  static bool announced = false;
   if (!cloudOnline()) {
     if (millis() - wifiRetryMs > 30000) {
       wifiRetryMs = millis();
+      announced = false;
+      Serial.printf("Wi-Fi: cannot connect to \"%s\". Check secrets.h and use a 2.4 GHz network.\n", WIFI_SSID);
       WiFi.disconnect();
       WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     }
     return;
+  }
+  if (!announced) {
+    announced = true;
+    Serial.printf("Wi-Fi: connected, IP %s\n", WiFi.localIP().toString().c_str());
   }
   syncClock();
 
