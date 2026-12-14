@@ -30,7 +30,7 @@ const uint8_t PM_ADDR   = 0x33;     // Panasonic SN-GCJA5
 // before the system reaches ALERT. WARNING starts at one third of that rise.
 // ---------------------------------------------------------------------------
 const float PM_ALERT_RISE   = 15.0;   // µg/m³ PM2.5 (current or 5-min forecast)
-const float RH_ALERT_RISE   = 12.0;   // % relative humidity
+const float RH_ALERT_RISE   = 15.0;   // % relative humidity (room humidity drifts a few % by itself)
 const float TEMP_ALERT_RISE = 4.0;    // °C (DHT11 is only accurate to about ±2 °C)
 
 const int WARN_AT    = 33;            // ventilation need (%) to enter WARNING

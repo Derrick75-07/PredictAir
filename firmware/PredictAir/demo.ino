@@ -88,16 +88,16 @@ void demoUpdate() {
       input.pm25 = pm + 7 + min(t * 0.4f, 4.0f);
       input.pmForecast = input.pm25 + 10;
       break;
-    case 4:   // shower steam: humidity +14 %
+    case 4:   // shower steam: humidity +17 %
       input.pm25 = pm + 3;
       input.pmForecast = input.pm25;
-      input.humidity = rh + 13 + min(t, 1.0f);
+      input.humidity = rh + 16 + min(t, 1.0f);
       break;
     case 5:   // everyone leaves: still ALERT, but the buzzer stays quiet
       input.occupied = false;
       input.pm25 = pm + 3;
       input.pmForecast = input.pm25;
-      input.humidity = rh + 14;
+      input.humidity = rh + 17;
       break;
     case 6:   // air clears: ALERT -> WARNING -> GOOD
       input.humidity = rh + max(11.0f - t * 1.2f, 0.0f);
