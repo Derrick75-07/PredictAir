@@ -1,0 +1,152 @@
+// Sensors: Panasonic SN-GCJA5 (PM), DHT11 (temperature/humidity), HC-SR501 (PIR), DS3231 (clock)
+
+void sensorsBegin() {
+  pinMode(PIN_PIR, INPUT_PULLDOWN);
+  dht.begin();
+  rtcReady = rtc.begin();
+  if (rtcReady && rtc.lostPower()) rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+}
+
+float smooth(float oldValue, float newValue) {
+  return isnan(oldValue) ? newValue : oldValue + SMOOTHING * (newValue - oldValue);
+}
+
+const char *timeText() {
+  static char text[9] = "--:--:--";
+  if (rtcReady) {
+    DateTime t = rtc.now();
+    snprintf(text, sizeof(text), "%02d:%02d:%02d", t.hour(), t.minute(), t.second());
+  }
+  return text;
+}
+
+// --- Panasonic SN-GCJA5 ------------------------------------------------------
+// Registers 0x00 / 0x04 / 0x08 hold PM1.0 / PM2.5 / PM10 as 32-bit values (LSB first, x0.001 µg/m³).
+
+uint32_t readUint32(const uint8_t *b) {
+  return (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
+}
+
+void readPm() {
+  if (millis() < PM_STARTUP_MS) return;
+
+  uint8_t data[12];
+  Wire.beginTransmission(PM_ADDR);
+  Wire.write(0x00);
+  bool ok = Wire.endTransmission(false) == 0 && Wire.requestFrom(PM_ADDR, (uint8_t)12) == 12;
+  if (ok) for (int i = 0; i < 12; i++) data[i] = Wire.read();
+
+  uint32_t raw25 = ok ? readUint32(data + 4) : 0xFFFFFFFF;
+  uint32_t raw10 = ok ? readUint32(data + 8) : 0xFFFFFFFF;
+  if (raw25 == 0xFFFFFFFF || raw10 == 0xFFFFFFFF || raw25 > 2000000) {   // bad read
+    pmReady = false;
+    if (++i2cErrors >= 5) resetI2C();
+    return;
+  }
+  i2cErrors = 0;
+  pmReady = true;
+  live.pm25 = smooth(live.pm25, raw25 / 1000.0);
+  live.pm10 = smooth(live.pm10, raw10 / 1000.0);
+}
+
+void resetI2C() {
+  Serial.println("I2C bus reset");
+  Wire.end();
+  delay(10);
+  Wire.begin(PIN_SDA, PIN_SCL);
+  Wire.setClock(100000);
+  Wire.setTimeOut(50);
+  i2cErrors = 0;
+}
+
+// --- DHT11 -------------------------------------------------------------------
+
+void readDht() {
+  float h = dht.readHumidity();
+  float t = dht.readTemperature();
+  if (isnan(h) || isnan(t) || h <= 0 || h > 100 || t < -10 || t > 60) {
+    if (++dhtFails >= 3) dhtReady = false;   // keep the last value for two missed reads
+    return;
+  }
+  dhtFails = 0;
+  dhtReady = true;
+  live.temperature = smooth(live.temperature, t);
+  live.humidity = smooth(live.humidity, h);
+}
+
+// --- PIR ---------------------------------------------------------------------
+
+void readPir() {
+  bool motion = digitalRead(PIN_PIR) == HIGH;
+  digitalWrite(PIN_LED_BOARD, motion);
+  if (millis() < PIR_WARMUP_MS) return;     // HC-SR501 gives false triggers while warming up
+
+  live.motion = motion;
+  if (motion) lastMotionMs = millis();
+  live.occupied = lastMotionMs > 0 && millis() - lastMotionMs < OCCUPIED_HOLD_MS;
+}
+
+// --- History + 5-minute forecast ------------------------------------------------
+
+void addToHistory(float value) {
+  if (isnan(value)) return;
+  if (historyCount < HISTORY_LEN) {
+    pmHistory[historyCount++] = value;
+  } else {
+    for (int i = 1; i < HISTORY_LEN; i++) pmHistory[i - 1] = pmHistory[i];
+    pmHistory[HISTORY_LEN - 1] = value;
+  }
+}
+
+void clearHistory() {
+  historyCount = 0;
+}
+
+// Fits a straight line through the last minute of PM2.5 and extends it 5 minutes (300 s).
+float forecastPm() {
+  if (!pmReady) return NAN;
+  if (historyCount < 20) return live.pm25;
+
+  float sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+  int n = historyCount;
+  for (int i = 0; i < n; i++) {
+    sumX += i;
+    sumY += pmHistory[i];
+    sumXY += i * pmHistory[i];
+    sumXX += i * i;
+  }
+  float slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);   // µg/m³ per second
+  if (slope < FORECAST_MIN_SLOPE) return live.pm25;                     // flat or falling
+
+  float forecast = live.pm25 + slope * 300;
+  return min(forecast, live.pm25 + 30);                                  // cap wild guesses
+}
+
+// --- Learning the room baseline --------------------------------------------------
+
+void startLearning() {
+  learning = true;
+  learnStartMs = millis();
+  sumPm = sumTemp = sumHumidity = 0;
+  countPm = countDht = 0;
+  level = pendingLevel = LEVEL_GOOD;
+  pendingSeconds = 0;
+  Serial.println("Learning the room baseline (30 s)...");
+}
+
+void learnUpdate() {
+  setLeds(LEVEL_GOOD);
+  if (pmReady)  { sumPm += live.pm25; countPm++; }
+  if (dhtReady) { sumTemp += live.temperature; sumHumidity += live.humidity; countDht++; }
+
+  if (millis() - learnStartMs < LEARN_MS) return;
+  basePm       = countPm  ? sumPm / countPm : NAN;
+  baseTemp     = countDht ? sumTemp / countDht : NAN;
+  baseHumidity = countDht ? sumHumidity / countDht : NAN;
+  learning = false;
+  Serial.printf("Baseline: PM2.5 %.1f µg/m³, %.1f °C, %.0f %%RH\n", basePm, baseTemp, baseHumidity);
+}
+
+int learnProgress() {
+  return constrain((int)((millis() - learnStartMs) * 100 / LEARN_MS), 0, 100);
+}
