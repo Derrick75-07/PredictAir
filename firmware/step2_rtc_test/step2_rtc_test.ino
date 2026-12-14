@@ -1,6 +1,5 @@
-// PredictAir - Step 2: DS3231 RTC + OLED
-// Board: DOIT ESP32 DEVKIT V1  (I2C: SDA = GPIO21, SCL = GPIO22)
-// Libraries: "Adafruit SSD1306" (already installed) + "RTClib" by Adafruit
+// PredictAir - Step 2: DS3231 real-time clock + OLED
+// Board: DOIT ESP32 DevKit V1 · Libraries: Adafruit SSD1306, RTClib · Wiring: docs/wiring.md
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -44,9 +43,7 @@ void setup() {
     while (true) delay(1000);
   }
 
-  // No battery = the clock forgets the time when unplugged.
-  // So set it from the time this sketch was compiled.
-  // (Later, the Wi-Fi step will set it from the internet instead.)
+  // Without a coin cell the clock forgets the time, so use the compile time
   if (rtc.lostPower()) {
     Serial.println("RTC lost power - setting time from compile time");
     rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
