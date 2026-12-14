@@ -1,21 +1,33 @@
 # Firmware
 
-Each folder is a self-contained Arduino sketch that tests one part of the system. Steps are built and verified in order, then combined into the final firmware.
+## `PredictAir/` (final)
 
-| Folder | What it does | Libraries |
-|---|---|---|
-| `step1_oled_test/` | Scans the I2C bus and shows text and an uptime counter on the OLED | Adafruit SSD1306, Adafruit GFX |
-| `step2_rtc_test/` | Reads the DS3231 real-time clock and shows the time, date and RTC temperature on the OLED | Adafruit SSD1306, Adafruit GFX, RTClib |
-| `step3_pm_sensor/` | Reads PM1.0 / PM2.5 / PM10 from the Panasonic SN-GCJA5, validates each reading, and shows it with the time on the OLED. Reports the last reset reason and recovers the I2C bus after errors | Adafruit SSD1306, Adafruit GFX, RTClib |
-| `step4_dht11/` | Adds DHT11 temperature and humidity (validated, read every 2 s) to the PM, clock and OLED display | Adafruit SSD1306, Adafruit GFX, RTClib, DHT sensor library, Adafruit Unified Sensor |
-| `step5_pir/` | Adds HC-SR501 PIR occupancy: motion events, a 60 s occupied hold, warm-up countdown and stuck-sensor warning. The board's blue LED mirrors the PIR output | Same as Step 4 (no new library) |
+Open `PredictAir/PredictAir.ino` in the Arduino IDE. All tabs in the folder are compiled together.
 
-## Board settings
+| File | Contents |
+|---|---|
+| `PredictAir.ino` | Global state, `setup()` and the 1-second main loop |
+| `config.h` | Pins, alert limits, timings, `USE_THINGSPEAK` switch |
+| `sensors.ino` | SN-GCJA5, DHT11, PIR, DS3231, PM2.5 history, forecast, baseline learning |
+| `logic.ino` | Ventilation need, level with hysteresis, alarm |
+| `outputs.ino` | LEDs, servo window, buzzer, BOOT button, self-test |
+| `screen.ino` | OLED interface |
+| `demo.ino` | Guided demo scenes |
+| `cloud.ino` | ThingSpeak upload and internet time (compiled only when enabled) |
+| `secrets_example.h` | Template for `secrets.h` (Wi-Fi and API key) |
 
-- **Board:** DOIT ESP32 DEVKIT V1
-- **Upload speed:** 921600 (drop to 115200 if uploads fail)
-- **Serial Monitor:** 115200 baud
+Libraries: Adafruit SSD1306, Adafruit GFX, RTClib, DHT sensor library, Adafruit Unified Sensor.
+Board: **DOIT ESP32 DEVKIT V1** · Serial Monitor: **115200 baud**.
 
-## Secrets
+## Development steps
 
-Wi-Fi and ThingSpeak credentials will live in a `secrets.h` file next to the sketch. It is listed in `.gitignore` and is never committed.
+Each step added and tested one module before everything was combined.
+
+| Folder | Module |
+|---|---|
+| `step1_oled_test/` | OLED and I2C bus scan |
+| `step2_rtc_test/` | DS3231 real-time clock |
+| `step3_pm_sensor/` | Panasonic SN-GCJA5 PM sensor |
+| `step4_dht11/` | DHT11 temperature and humidity |
+| `step5_pir/` | HC-SR501 PIR occupancy |
+| `step6_thingspeak/` | ThingSpeak upload (template; merged into `cloud.ino`) |
