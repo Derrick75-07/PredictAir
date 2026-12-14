@@ -28,7 +28,9 @@ uint32_t readUint32(const uint8_t *b) {
 }
 
 void readPm() {
-  if (millis() < PM_STARTUP_MS) return;
+  static bool started = false;               // the sensor needs ~8 s after power-up
+  if (!started && millis() < PM_STARTUP_MS) return;
+  started = true;
 
   uint8_t data[12];
   Wire.beginTransmission(PM_ADDR);
@@ -79,7 +81,9 @@ void readDht() {
 void readPir() {
   bool motion = digitalRead(PIN_PIR) == HIGH;
   digitalWrite(PIN_LED_BOARD, motion);
-  if (millis() < PIR_WARMUP_MS) return;     // HC-SR501 gives false triggers while warming up
+  static bool warmedUp = false;             // HC-SR501 gives false triggers while warming up
+  if (!warmedUp && millis() < PIR_WARMUP_MS) return;
+  warmedUp = true;
 
   live.motion = motion;
   if (motion) lastMotionMs = millis();
