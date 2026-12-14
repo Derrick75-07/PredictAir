@@ -21,7 +21,7 @@ DHT dht(PIN_DHT, DHT11);
 // --- Sensors ---------------------------------------------------------------
 Reading live  = {NAN, NAN, NAN, NAN, NAN, false, false};
 Reading input = live;                  // what the logic uses: live readings or demo values
-bool pmReady = false, dhtReady = false, rtcReady = false;
+bool pmReady = false, pmHealthy = true, dhtReady = false, rtcReady = false;
 unsigned long lastMotionMs = 0;
 int pmFails = 0, dhtFails = 0;
 
@@ -86,7 +86,7 @@ void setup() {
   cloudBegin();
   startLearning();
 
-  Serial.println("time,level,vent_pct,pm25,pm25_forecast,pm10,temp_c,humidity_pct,occupied,window_deg");
+  Serial.println("time,level,vent_pct,pm25,pm25_forecast,pm10,temp_c,humidity_pct,occupied,window_deg,reason");
 }
 
 void loop() {
@@ -125,7 +125,7 @@ void loop() {
 void logLine() {
   if (demoActive || learning || ++logSeconds < 5) return;   // one line every 5 seconds
   logSeconds = 0;
-  Serial.printf("%s,%s,%d,%.1f,%.1f,%.1f,%.1f,%.0f,%d,%d\n",
+  Serial.printf("%s,%s,%d,%.1f,%.1f,%.1f,%.1f,%.0f,%d,%d,%s\n",
                 timeText(), levelName(level), ventNeed, input.pm25, input.pmForecast, input.pm10,
-                input.temperature, input.humidity, input.occupied, windowAngle);
+                input.temperature, input.humidity, input.occupied, windowAngle, reason);
 }

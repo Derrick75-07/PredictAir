@@ -48,8 +48,31 @@ void readPm() {
   }
   pmFails = 0;
   pmReady = true;
+  static bool checked = false;
+  if (!checked) {
+    checked = true;
+    checkPmHealth();
+  }
   live.pm25 = smooth(live.pm25, raw25 / 1000.0);
   live.pm10 = smooth(live.pm10, raw10 / 1000.0);
+}
+
+// Status register 0x26 holds 2 bits each for the sensor, photodiode, laser and fan:
+// 0 or 1 = working, 2 or 3 = fault.
+void checkPmHealth() {
+  Wire.beginTransmission(PM_ADDR);
+  Wire.write(0x26);
+  if (Wire.endTransmission(false) != 0 || Wire.requestFrom(PM_ADDR, (uint8_t)1) != 1) return;
+  uint8_t status = Wire.read();
+
+  const char *parts[] = {"sensor", "detector", "laser", "fan"};
+  for (int i = 0; i < 4; i++) {
+    if (((status >> (6 - 2 * i)) & 3) >= 2) {
+      pmHealthy = false;
+      Serial.printf("PM sensor ......... %s FAULT (status 0x%02X)\n", parts[i], status);
+    }
+  }
+  if (pmHealthy) Serial.println("PM sensor ......... OK (fan, laser and detector working)");
 }
 
 void resetI2C() {
