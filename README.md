@@ -11,6 +11,8 @@ Most air quality monitors react after a limit has been crossed. PredictAir learn
 ## Features
 
 - **Learns the room**: measures a baseline for 30 s, so it reacts to change instead of fixed weather numbers
+- **Follows slow drift**: while the air is GOOD the baseline slowly tracks the room, so evening cooling or sensor warm-up never cause an alarm
+- **Sensor health check**: reads the PM sensor's own fan and laser status and ignores its data while the fan is not running
 - **5-minute forecast**: a straight-line trend through the last minute of PM2.5
 - **Three levels**: GOOD, WARNING and ALERT, with hysteresis so nothing flickers
 - **Real outputs**: servo window (shut / half / open), green-amber-red LEDs, buzzer
@@ -26,8 +28,8 @@ Each reading's rise above the learned baseline is turned into a ventilation need
 | Reading | WARNING from | ALERT from |
 |---|---|---|
 | PM2.5, now or in 5 minutes | +5 µg/m³ | +15 µg/m³ |
-| Humidity | +4 % | +12 % |
-| Temperature | +0.8 °C | +2.4 °C |
+| Humidity | +5 % | +15 % |
+| Temperature | +1.3 °C | +4 °C |
 
 | Level | Window | LED | Buzzer |
 |---|---|---|---|
@@ -89,6 +91,7 @@ PredictAir/
 │   │   ├── outputs.ino    LEDs, servo, buzzer, button, self-test
 │   │   ├── screen.ino     OLED interface
 │   │   ├── demo.ino       Guided demo
+│   │   ├── log.ino        Serial Monitor output
 │   │   └── cloud.ino      ThingSpeak upload
 │   └── step1_ … step7_    Development steps, one module each
 ├── test/                  PC simulator and test scenarios
@@ -96,18 +99,29 @@ PredictAir/
 └── docs/                  Wiring and parts list
 ```
 
-## Serial output
+## Serial Monitor
 
-Every 5 seconds the firmware prints a CSV line that can be pasted straight into a spreadsheet:
+At 115200 baud the firmware prints a start-up checklist, then one aligned row every 5 seconds and a clear line for every level change and alarm:
 
 ```
-time,level,vent_pct,pm25,pm25_forecast,pm10,temp_c,humidity_pct,occupied,window_deg
-21:45:10,WARNING,47,14.2,19.0,18.6,22.4,61,1,45
+  Clock ........... 23:26:03
+  Self-test ....... LEDs, window and buzzer done
+  Learning ........ measuring normal air in this room for 30 s...
+  PM sensor ....... OK (fan, laser and detector working)
+  Normal air ...... PM2.5 4.1 ug/m3 | 24.0 C | 58 % humidity
+
+  TIME      LEVEL    VENT  PM2.5  IN 5 MIN  PM10   TEMP  HUMID  ROOM    WINDOW  REASON
+  --------  -------  ----  -----  --------  ----  -----  -----  ------  ------  ---------------
+  23:27:01  GOOD      11%    4.2       4.2     6  23.8C    60%  empty   SHUT    Air is normal
+  23:27:05  >> GOOD -> WARNING  (Humidity +6%)
+  23:27:06  WARNING   41%    4.3       4.3     6  23.8C    64%  people  HALF    Humidity +6%
 ```
+
+Set `LOG_CSV` to `1` in `config.h` to print CSV for a spreadsheet instead.
 
 ## Testing
 
-Each sensor was tested on the breadboard one step at a time (`firmware/step1_` to `step5_`). The final firmware is also run on a PC simulator with mocked hardware in 16 scenarios, from a normal start-up and the full demo to unplugged sensors and `millis()` overflow. See [`test/`](test/README.md) for the scenarios and the bugs it found.
+Each sensor was tested on the breadboard one step at a time (`firmware/step1_` to `step5_`). The final firmware is also run on a PC simulator with mocked hardware in 20 scenarios, from a normal start-up and the full demo to unplugged sensors and `millis()` overflow. See [`test/`](test/README.md) for the scenarios and the bugs it found.
 
 ## Limitations
 
