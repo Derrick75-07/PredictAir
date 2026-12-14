@@ -7,6 +7,7 @@ Each folder is a self-contained Arduino sketch that tests one part of the system
 | `step1_oled_test/` | Scans the I2C bus and shows text and an uptime counter on the OLED | Adafruit SSD1306, Adafruit GFX |
 | `step2_rtc_test/` | Reads the DS3231 real-time clock and shows the time, date and RTC temperature on the OLED | Adafruit SSD1306, Adafruit GFX, RTClib |
 | `step3_pm_sensor/` | Reads PM1.0 / PM2.5 / PM10 from the Panasonic SN-GCJA5, validates each reading, and shows it with the time on the OLED. Reports the last reset reason and recovers the I2C bus after errors | Adafruit SSD1306, Adafruit GFX, RTClib |
+| `step4_dht11/` | Adds DHT11 temperature and humidity (validated, read every 2 s) to the PM, clock and OLED display | Adafruit SSD1306, Adafruit GFX, RTClib, DHT sensor library, Adafruit Unified Sensor |
 
 ## Board settings
 
