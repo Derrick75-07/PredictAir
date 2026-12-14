@@ -90,7 +90,8 @@ PredictAir/
 │   │   ├── screen.ino     OLED interface
 │   │   ├── demo.ino       Guided demo
 │   │   └── cloud.ino      ThingSpeak upload
-│   └── step1_ … step5_    Development steps, one module each
+│   └── step1_ … step7_    Development steps, one module each
+├── test/                  PC simulator and test scenarios
 ├── website/               Project showcase page
 └── docs/                  Wiring and parts list
 ```
@@ -103,6 +104,10 @@ Every 5 seconds the firmware prints a CSV line that can be pasted straight into 
 time,level,vent_pct,pm25,pm25_forecast,pm10,temp_c,humidity_pct,occupied,window_deg
 21:45:10,WARNING,47,14.2,19.0,18.6,22.4,61,1,45
 ```
+
+## Testing
+
+Each sensor was tested on the breadboard one step at a time (`firmware/step1_` to `step5_`). The final firmware is also run on a PC simulator with mocked hardware in 16 scenarios, from a normal start-up and the full demo to unplugged sensors and `millis()` overflow. See [`test/`](test/README.md) for the scenarios and the bugs it found.
 
 ## Limitations
 
