@@ -116,7 +116,8 @@ float forecastPm() {
     sumXX += i * i;
   }
   float slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);   // µg/m³ per second
-  if (slope < FORECAST_MIN_SLOPE) return live.pm25;                     // flat or falling
+  slope -= FORECAST_MIN_SLOPE;               // ignore tiny trends (noise) without a sudden jump
+  if (slope <= 0) return live.pm25;          // flat or falling
 
   float forecast = live.pm25 + slope * 300;
   return min(forecast, live.pm25 + 30);                                  // cap wild guesses
