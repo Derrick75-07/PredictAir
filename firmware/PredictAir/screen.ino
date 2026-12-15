@@ -97,9 +97,9 @@ void showScreen() {
     oled.setTextColor(SSD1306_WHITE);
   } else {                         // otherwise the window, the forecast and the website take turns
     int turn = seconds / 3 % 3;
-    if (turn == 2 && cloudOnline()) {
+    if (turn == 2 && webAddress() != "") {
       oled.setCursor(0, 56);
-      oled.print(webAddress());     // the website address
+      oled.print("Web " + webAddress());   // the website address
     } else if (turn == 1) {
       oled.setCursor(44, 55);
       oled.printf("Soon: %s", LEVEL_NAME[soonLevel]);

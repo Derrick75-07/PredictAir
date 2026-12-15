@@ -1,10 +1,8 @@
 // Live website: the ESP32 serves a small page that shows the readings, updated every 2 s.
-// Open the address shown on the Serial Monitor and the OLED (or http://predictair.local)
-// on a phone or laptop that is on the same Wi-Fi or hotspot.
+// Join the ESP32's own Wi-Fi "PredictAir" (password in config.h) and open http://192.168.4.1
 
 #if USE_THINGSPEAK
 #include <WebServer.h>
-#include <ESPmDNS.h>
 #include "webpage.h"               // the page itself (HTML)
 
 WebServer server(80);
@@ -46,17 +44,13 @@ void sendData() {
   server.send(200, "application/json", json);
 }
 
-// Called once Wi-Fi is connected
+// Called at start-up, right after the ESP32's own Wi-Fi is made
 void webBegin() {
-  if (!webStarted) {
-    server.on("/", sendPage);
-    server.on("/data", sendData);
-    server.begin();
-    MDNS.begin("predictair");
-    webStarted = true;
-  }
-  String text = "http://" + webAddress() + "  or  http://predictair.local";
-  logStep("Website", text.c_str());
+  server.on("/", sendPage);
+  server.on("/data", sendData);
+  server.begin();
+  webStarted = true;
+  logStep("Website", "join Wi-Fi " WEB_WIFI_NAME " (password " WEB_WIFI_PASSWORD "), open http://192.168.4.1");
 }
 
 void webUpdate() {
@@ -64,7 +58,7 @@ void webUpdate() {
 }
 
 String webAddress() {
-  return WiFi.localIP().toString();
+  return WiFi.softAPIP().toString();
 }
 
 #else

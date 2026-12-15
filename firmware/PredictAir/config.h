@@ -40,3 +40,7 @@ const unsigned long ALARM_REPEAT_S = 30;
 const unsigned long UPLOAD_S       = 20;   // ThingSpeak allows one update every 15 s
 
 const unsigned long TS_CHANNEL = 3620069;  // ThingSpeak channel ID
+
+// The ESP32's own Wi-Fi for the live website: join it, then open http://192.168.4.1
+#define WEB_WIFI_NAME     "PredictAir"
+#define WEB_WIFI_PASSWORD "predictair"     // at least 8 characters

@@ -11,10 +11,12 @@ unsigned long lastWifiTry = 0, lastUpload = 0;
 int uploads = 0;
 
 void cloudBegin() {
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.mode(WIFI_AP_STA);                         // joins the hotspot AND makes its own Wi-Fi
+  WiFi.softAP(WEB_WIFI_NAME, WEB_WIFI_PASSWORD);  // own Wi-Fi, for the live website
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);           // hotspot, for ThingSpeak
   ThingSpeak.begin(client);
   logStep("Wi-Fi", "connecting to " WIFI_SSID " (needs 2.4 GHz)");
+  webBegin();                                     // the website works even without the hotspot
 }
 
 bool cloudOnline() {
@@ -41,7 +43,7 @@ void cloudUpdate() {
     wasOnline = true;
     logEvent("Wi-Fi connected");
     configTzTime("GMT0IST,M3.5.0/1,M10.5.0", "pool.ntp.org");   // Irish time from the internet
-    webBegin();                    // start the live website (web.ino)
+    logStep("Website", ("also at http://" + WiFi.localIP().toString() + " on the hotspot").c_str());
   }
 
   if (learning || demoActive || seconds - lastUpload < UPLOAD_S) return;
