@@ -11,6 +11,18 @@ void logBanner() {
   Serial.println("=========================================================================");
 }
 
+void logI2cDevices() {
+  char text[64] = "";
+  for (uint8_t address = 1; address < 127; address++) {
+    Wire.beginTransmission(address);
+    if (Wire.endTransmission() == 0) snprintf(text + strlen(text), sizeof(text) - strlen(text), "0x%02X ", address);
+  }
+  logStep("I2C devices", text[0] ? text : "none found: check SDA->21, SCL->22 and GND");
+
+  if (!oledFound) logStep("OLED", "NOT FOUND: check VCC->3V3, GND->GND, SDA->21, SCL->22");
+  else logStep("OLED", oledAddress == 0x3C ? "OK at 0x3C" : "OK at 0x3D");
+}
+
 // Prints "  Name ............ text"
 void logStep(const char *name, const char *text) {
   Serial.printf("  %s ", name);

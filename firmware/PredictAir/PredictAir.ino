@@ -23,6 +23,8 @@ Reading live  = {NAN, NAN, NAN, NAN, NAN, false, false};
 Reading input = live;                  // what the logic uses: live readings or demo values
 bool pmReady = false, pmHealthy = true, dhtReady = false, rtcReady = false;
 unsigned long pmHealthySinceMs = 0;
+uint8_t oledAddress = OLED_ADDR;
+bool oledFound = false;
 unsigned long lastMotionMs = 0;
 int pmFails = 0, dhtFails = 0;
 
@@ -76,6 +78,7 @@ void setup() {
 
   screenBegin();
   screenSplash();
+  logI2cDevices();   // after the splash, so the Serial Monitor has reconnected
   if (esp_reset_reason() == ESP_RST_BROWNOUT) {
     logStep("Power", "WARNING: last restart was a brownout (5 V supply dipped)");
     screenMessage("POWER DIP", "Check 470uF cap + USB");

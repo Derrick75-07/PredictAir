@@ -12,8 +12,15 @@
 int infoPage = 0;
 unsigned long infoPageMs = 0;
 
+bool i2cFound(uint8_t address) {
+  Wire.beginTransmission(address);
+  return Wire.endTransmission() == 0;
+}
+
 void screenBegin() {
-  oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
+  if (!i2cFound(oledAddress) && i2cFound(0x3D)) oledAddress = 0x3D;   // some modules use 0x3D
+  oledFound = i2cFound(oledAddress);
+  oled.begin(SSD1306_SWITCHCAPVCC, oledAddress);
   oled.setTextColor(SSD1306_WHITE);
   oled.setTextWrap(false);
   oled.cp437(true);   // enables the ° symbol (char 248)
