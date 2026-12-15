@@ -74,10 +74,6 @@ void checkPmHealth() {
   if (Wire.endTransmission(false) != 0 || Wire.requestFrom(PM_ADDR, (uint8_t)1) != 1) return;
   uint8_t status = Wire.read();
 
-  static int lastStatus = -1;
-  if (status == lastStatus) return;                     // only report changes
-  lastStatus = status;
-
   const char *parts[] = {"detector", "laser", "fan"};   // bits 5-4, 3-2, 1-0
   char text[80] = "";
   for (int i = 0; i < 3; i++) {
@@ -96,6 +92,10 @@ void checkPmHealth() {
   }
   if (pmHealthy) strcpy(text, "OK (fan, laser and detector working)");
   else if ((status & 3) == 3) strcat(text, " (fan not running properly: check 5 V on pin 5)");
+
+  static char lastText[80] = "";
+  if (strcmp(text, lastText) == 0) return;             // only report changes
+  strcpy(lastText, text);
   logStep("PM sensor", text);
 }
 
