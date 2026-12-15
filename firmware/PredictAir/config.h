@@ -35,7 +35,7 @@ const int WINDOW_ANGLE[3] = {0, 45, 90};   // shut, half open, open
 // Timings (seconds)
 const unsigned long LEARN_S        = 30;   // learn the room's normal air
 const unsigned long PIR_WARMUP_S   = 60;   // the PIR gives false triggers at first
-const unsigned long OCCUPIED_S     = 60;   // room counts as occupied for 1 min after motion
+const unsigned long OCCUPIED_S     = 5;    // room shows empty 5 s after the last motion
 const unsigned long ALARM_REPEAT_S = 60;   // repeat the alarm once a minute while the air is still bad
 const unsigned long UPLOAD_S       = 20;   // ThingSpeak allows one update every 15 s
 
