@@ -1,6 +1,6 @@
 // PredictAir settings: options, pins, limits and timings
 
-#define USE_THINGSPEAK 1   // 1 = send data to ThingSpeak (needs secrets.h, 2.4 GHz Wi-Fi)
+#define USE_THINGSPEAK 1   // 1 = Wi-Fi on: ThingSpeak upload + live website (needs secrets.h, 2.4 GHz)
 #define BUZZER_PASSIVE 0   // 0 = active buzzer, 1 = passive buzzer (needs a tone)
 
 // Pins (DOIT ESP32 DevKit V1)

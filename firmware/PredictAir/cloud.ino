@@ -41,6 +41,7 @@ void cloudUpdate() {
     wasOnline = true;
     logEvent("Wi-Fi connected");
     configTzTime("GMT0IST,M3.5.0/1,M10.5.0", "pool.ntp.org");   // Irish time from the internet
+    webBegin();                    // start the live website (web.ino)
   }
 
   if (learning || demoActive || seconds - lastUpload < UPLOAD_S) return;

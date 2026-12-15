@@ -52,6 +52,7 @@ void loop() {
   readPir();
   checkButton();
   cloudUpdate();
+  webUpdate();
 
   if (millis() - lastSecondMs < 1000) return;   // everything below runs once a second
   lastSecondMs = millis();
