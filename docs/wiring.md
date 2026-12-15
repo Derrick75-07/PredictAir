@@ -54,7 +54,7 @@ For the most accurate "someone in the room":
 | Setting | Set to | Why |
 |---|---|---|
 | Jumper | **H** (repeat trigger) | Stays on while someone keeps moving |
-| Time pot (Tx) | Fully **anticlockwise** (about 3 s) | The firmware already keeps the room "occupied" for 1 minute |
+| Time pot (Tx) | Fully **anticlockwise** (about 3 s) | The room then shows empty a few seconds after the last movement |
 | Sensitivity pot (Sx) | **Middle** | Covers a room without picking up the hallway |
 
-Point it at where people sit or walk, not at a window, heater or the servo. It needs about 1 minute after power-up to settle; the firmware ignores it during that time. Motion only counts when its output stays on for over 1 second, so short glitches are ignored.
+Point it at where people sit or walk, not at a window, heater or the servo. It needs about 1 minute after power-up to settle; the firmware ignores it during that time. Motion only counts when its output stays on for over 0.5 s, so short glitches are ignored; the room shows empty 5 s after the last movement. Like every PIR, it sees movement, not people sitting perfectly still.
