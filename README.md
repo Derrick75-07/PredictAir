@@ -120,7 +120,7 @@ PredictAir/
 
 ## Testing
 
-Each module was tested on the breadboard one step at a time. The final firmware also runs on a PC simulator with mocked hardware in 21 scenarios, from start-up and the demo to unplugged sensors, a failing PM fan and lost Wi-Fi. See [`test/`](test/README.md).
+Each module was tested on the breadboard one step at a time. The final firmware also runs on a PC simulator with mocked hardware in 22 scenarios, from start-up and the demo to unplugged sensors, a failing PM fan and lost Wi-Fi. See [`test/`](test/README.md).
 
 ## Limitations
 
