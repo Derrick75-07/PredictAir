@@ -1,91 +1,48 @@
 /*
-  PredictAir — predictive indoor air quality monitoring and smart ventilation
-  Board: DOIT ESP32 DevKit V1
-
-  Settings live in config.h. Wiring: docs/wiring.md.
-  Button (BOOT): short press = guided demo, hold 3 s = re-learn the room baseline.
+  PredictAir - predictive indoor air quality monitoring and smart ventilation
+  Board: DOIT ESP32 DevKit V1 · Settings: config.h · Wiring: docs/wiring.md
+  BOOT button: short press = guided demo, hold 3 s = learn the room again
 */
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include <RTClib.h>
 #include <DHT.h>
-#include <esp_system.h>
 #include "config.h"
 
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);
-RTC_DS3231 rtc;
 DHT dht(PIN_DHT, DHT11);
 
-// --- Sensors ---------------------------------------------------------------
-Reading live  = {NAN, NAN, NAN, NAN, NAN, false, false};
-Reading input = live;                  // what the logic uses: live readings or demo values
-bool pmReady = false, pmHealthy = true, dhtReady = false, rtcReady = false;
-unsigned long pmHealthySinceMs = 0;
-uint8_t oledAddress = OLED_ADDR;
-bool oledFound = false;
-unsigned long lastMotionMs = 0;
-int pmFails = 0, dhtFails = 0;
+struct Reading {
+  float pm25, pm10, pmSoon, temperature, humidity;
+  bool occupied;
+};
 
-float pmHistory[HISTORY_LEN];          // newest value at the end
-int historyCount = 0;
+Reading live = {NAN, NAN, NAN, NAN, NAN, false};   // from the sensors
+Reading input;                                     // what the decisions use (live or demo)
 
-// --- Room baseline ---------------------------------------------------------
-float basePm = NAN, baseTemp = NAN, baseHumidity = NAN;
+int level = LEVEL_GOOD;
+int soonLevel = LEVEL_GOOD;
+int ventNeed = 0;                  // 0-100 %, how much the room needs fresh air
+char reason[24] = "Air is fresh";
+
+float basePm = NAN, baseTemp = NAN, baseHumid = NAN;   // the room's normal air
 bool learning = true;
-unsigned long learnStartMs = 0;
-double sumPm = 0, sumTemp = 0, sumHumidity = 0;
-int countPm = 0, countDht = 0;
-
-// --- Decision ----------------------------------------------------------------
-Level level = LEVEL_GOOD;
-Level pendingLevel = LEVEL_GOOD;
-int pendingSeconds = 0;
-int ventNeed = 0;                      // 0–100 %
-char reason[24] = "Air is normal";
-
-// --- Outputs -----------------------------------------------------------------
-int windowAngle = WINDOW_SHUT, windowTarget = WINDOW_SHUT;
-bool servoMoving = false;
-unsigned long servoStepMs = 0, servoArrivedMs = 0;
-int beepToggles = 0;
-unsigned long beepToggleMs = 0, lastAlarmMs = 0;
-bool buzzerOn = false;
-unsigned long buttonDownMs = 0;
-bool longPressHandled = false;
-
-// --- Demo --------------------------------------------------------------------
 bool demoActive = false;
-int demoScene = 0;
-unsigned long demoSceneMs = 0;
-
-// --- Cloud -------------------------------------------------------------------
-bool cloudLastOk = false;
-unsigned long cloudUploads = 0;
-
-unsigned long lastTickMs = 0, lastDhtMs = 0;
+unsigned long seconds = 0;          // seconds since start-up
+unsigned long lastSecondMs = 0;
 
 void setup() {
-  outputsBegin();
   Serial.begin(115200);
-  delay(300);
-  logBanner();
-
+  outputsBegin();
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(100000);
-  Wire.setTimeOut(50);
+  oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
+  dht.begin();
 
-  screenBegin();
-  screenSplash();
-  logI2cDevices();   // after the splash, so the Serial Monitor has reconnected
-  if (esp_reset_reason() == ESP_RST_BROWNOUT) {
-    logStep("Power", "WARNING: last restart was a brownout (5 V supply dipped)");
-    screenMessage("POWER DIP", "Check 470uF cap + USB");
-    delay(3000);
-  }
-
-  sensorsBegin();
+  showSplash();
+  logBanner();
+  checkI2c();
   selfTest();
   cloudBegin();
   startLearning();
@@ -93,33 +50,22 @@ void setup() {
 
 void loop() {
   readPir();
-  buttonUpdate();
-  outputsUpdate();
+  checkButton();
   cloudUpdate();
 
-  unsigned long now = millis();
-  if (now - lastDhtMs >= 2000) {
-    lastDhtMs = now;
-    readDht();
-  }
-  if (now - lastTickMs < 1000) return;   // everything below runs once per second
-  lastTickMs = now;
+  if (millis() - lastSecondMs < 1000) return;   // everything below runs once a second
+  lastSecondMs = millis();
+  seconds++;
 
   readPm();
+  readDht();
+  input = live;
+  if (demoActive) demoUpdate();
 
-  if (demoActive) demoUpdate();   // may end the demo
-  if (!demoActive) {
-    live.pmForecast = forecastPm();
-    input = live;
-  }
-  if (demoActive || pmReady) addToHistory(input.pm25);
+  if (learning) learnUpdate();
+  else decide();
 
-  if (learning && !demoActive) {
-    learnUpdate();
-  } else {
-    decide();
-  }
 
-  screenUpdate();
-  logLine();
+  showScreen();
+  logRow();
 }
