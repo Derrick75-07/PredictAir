@@ -33,11 +33,12 @@ void decide() {
   if (tempNeed > ventNeed)  { ventNeed = tempNeed;  strcpy(reason, "Warm air"); }
   soonLevel = levelFor(max(soonNeed, max(humidNeed, tempNeed)));
 
-  // A new level has to last 3 seconds, so the window does not flap
+  // The level moves one step at a time (GOOD -> WARNING -> ALERT, and back the same way),
+  // and each step has to last 3 seconds, so the window does not flap
   int target = levelFor(ventNeed);
   if (target == level) pendingSeconds = 0;
   else pendingSeconds++;
-  if (pendingSeconds >= 3) changeLevel(target);
+  if (pendingSeconds >= 3) changeLevel(target > level ? level + 1 : level - 1);
 
   if (level == LEVEL_GOOD && ventNeed < 33) strcpy(reason, "Air is fresh");
   if (level == LEVEL_GOOD && !demoActive) followRoom();
