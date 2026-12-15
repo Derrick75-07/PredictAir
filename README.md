@@ -13,24 +13,24 @@ Most air quality monitors react after a limit has been crossed. PredictAir learn
 - **Learns the room**: measures the normal air for 30 s, so it reacts to change, not to fixed numbers
 - **Follows slow changes**: while the air is GOOD the normal values slowly follow the room, so evening cooling never causes an alarm
 - **5-minute prediction**: the PM2.5 change over the last minute, continued for 5 more minutes
-- **Three levels**: GOOD (green), WARNING (amber) and ALERT (red). The level moves one step at a time, GOOD → WARNING → ALERT and back down through WARNING, and each step must last 3 s, so the window opens and closes in stages and never flaps
+- **Three levels**: GOOD (green), WARNING (amber) and ALERT (red). The level moves one step at a time, GOOD → WARNING → ALERT and back down through WARNING. Getting worse must last 3 s and getting better 10 s, so the window opens and closes in stages and never flaps
 - **Real outputs**: servo window (shut / half / open), green-amber-red lights, buzzer
-- **Occupancy-aware alarm**: only beeps when the PIR has seen someone in the room
+- **Occupancy-aware alarm**: only beeps when the PIR has seen someone in the room, and repeats at most once a minute
 - **Friendly OLED**: a face (happy, unsure, upset) plus PM2.5, temperature and humidity
 - **ThingSpeak dashboard**: 8 fields uploaded every 20 s, clock set from the internet
 - **Live website on the ESP32**: join the Wi-Fi "PredictAir" and open http://192.168.4.1 to see the readings update every 2 s
-- **Sensor health check**: ignores the PM sensor while its fan is not running
-- **Guided demo**: a 70-second story of every feature, started with one button press
+- **Sensor health check**: ignores the PM sensor while its fan is not running, and PIR glitches shorter than 1 s
+- **Guided demo**: a 76-second story of every feature, started with one button press; afterwards it goes back to the real room
 
 ## How it decides
 
-Each reading's rise above the room's normal air becomes a "fresh air need" from 0 to 100 %. The biggest one wins.
+Each reading's rise above the room's normal air becomes a "fresh air need" from 0 to 100 %. The biggest one wins: 50 % is WARNING, 100 % is ALERT.
 
 | Reading | WARNING from | ALERT from |
 |---|---|---|
-| PM2.5 now, or in 5 minutes | +5 µg/m³ | +15 µg/m³ |
-| Humidity | +5 % | +15 % |
-| Temperature | +1.3 °C | +4 °C |
+| PM2.5 now, or in 5 minutes | +7.5 µg/m³ | +15 µg/m³ |
+| Humidity | +10 % | +20 % |
+| Temperature | +2 °C | +4 °C |
 
 | Level | Face | Window | Light | Buzzer |
 |---|---|---|---|---|
@@ -38,7 +38,7 @@ Each reading's rise above the room's normal air becomes a "fresh air need" from 
 | WARNING | Unsure | Half open (45°) | Amber | Silent |
 | ALERT | Upset | Open (90°) | Red | 3 beeps, only if someone is in the room |
 
-**Prediction:** `in 5 min = now + (now − 1 minute ago) × 5`. If dust keeps rising at the same speed, this is where it will be.
+**Prediction:** `in 5 min = now + (now − 1 minute ago) × 5`. If dust keeps rising at the same speed, this is where it will be. It is ignored for changes under 2 µg/m³ or when the dust is already falling, and a forecast on its own can only reach WARNING, so it never sounds the alarm by itself.
 
 All limits are in [`config.h`](firmware/PredictAir/config.h).
 
@@ -60,7 +60,7 @@ GOOD                  ▮▮▮ 👤     level, Wi-Fi, someone in the room
 | Panasonic SN-GCJA5 | Laser PM2.5 / PM10 sensor (I2C) |
 | Grove DHT11 | Temperature and humidity |
 | HC-SR501 | PIR occupancy |
-| SSD1306 0.96" OLED | 128×64 screen |
+| SSD1306 0.96" OLED | 128×64 single-colour screen |
 | SG90-style servo | Model window |
 | LEDs, buzzer, IRLZ44N | Status lights and alarm |
 
@@ -92,7 +92,7 @@ The ESP32 runs its own small website and makes its own Wi-Fi for it, so it works
 1. On a phone or laptop, join the Wi-Fi **PredictAir** (password `predictair`, set in `config.h`).
 2. Open **http://192.168.4.1** (type `http://`, not `https://`).
 
-The address is also printed on the Serial Monitor and shown on the OLED every few seconds. Devices on the hotspot can use the hotspot address printed on the Serial Monitor.
+The address is also printed on the Serial Monitor. Devices on the hotspot can use the hotspot address printed there.
 
 The page shows the level (green, amber or red), the reason, the fresh air need, PM2.5 now and in 5 minutes, temperature, humidity, people and the window. It asks the ESP32 for new readings (`/data`, JSON) every 2 seconds.
 
@@ -127,14 +127,24 @@ PredictAir/
 │   │   ├── webpage.h      The website page (HTML)
 │   │   └── log.ino        Serial Monitor
 │   └── step1_ … step7_    Development steps, one module each
-├── test/                  PC simulator and test scenarios
 ├── website/               Project showcase page
 └── docs/                  Wiring and parts list
 ```
 
-## Testing
+## Testing and calibration
 
-Each module was tested on the breadboard one step at a time. The final firmware also runs on a PC simulator with mocked hardware in 22 scenarios, from start-up and the demo to unplugged sensors, a failing PM fan and lost Wi-Fi. See [`test/`](test/README.md).
+Each module was built and tested on the breadboard one step at a time (`firmware/step1_…` to `step7_…`). The final firmware was then run with the real sensors and calibrated from the data:
+
+| Found on the real board | Fix |
+|---|---|
+| DHT11 warms up next to the ESP32 | Normal air slowly follows the room while it is GOOD; temperature ALERT at +4 °C |
+| Normal humidity swings by about 5 % | WARNING at +10 %, ALERT at +20 % |
+| PM fan sometimes stops or stutters | Fan health check; PM ignored until the fan has run properly for 20 s |
+| Short PIR glitches | Motion counts only if the PIR stays on for over 1 s |
+| A falling dust cloud looked like "rising" | Forecast only while the dust is really going up |
+| Window flapped on a limit | Up after 3 s, down after 10 s, one level at a time |
+
+Real tests: dust next to the PM sensor (36 µg/m³, GOOD → WARNING → ALERT and back), breath and warm air on the DHT11, walking in and out of the PIR's view, and the full demo.
 
 ## Limitations
 
@@ -146,3 +156,5 @@ Each module was tested on the breadboard one step at a time. The final firmware 
 ## Author
 
 Derrick · Atlantic Technological University
+
+The idea, parts, wiring, step-by-step module tests, ThingSpeak channel and real-world testing are my own work. For the more advanced parts (the prediction and decision logic, firmware structure, the live website and debugging hardware faults from the data) I used Claude, an AI assistant, as a helper.
