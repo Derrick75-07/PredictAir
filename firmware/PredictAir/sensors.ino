@@ -5,7 +5,7 @@ int historyCount = 0;
 int pmFails = 0, dhtFails = 0, pmBadChecks = 0;
 bool pmChecked = false, pmHealthy = true;
 unsigned long pmOkSince = 0;       // when the PM fan started running again
-unsigned long lastMotion = 0;
+unsigned long lastMotion = 0, pirHighSince = 0;
 bool motionSeen = false;
 
 float smooth(float oldValue, float newValue) {
@@ -53,9 +53,10 @@ void readPm() {
   pmHistory[historyCount] = live.pm25;
   historyCount++;
 
-  // In 5 minutes: the change over the last minute, continued for 5 more minutes
+  // In 5 minutes: the change over the last minute, continued for 5 more minutes.
+  // Only while it is still rising (higher than 10 s ago), and not for tiny changes.
   float change = live.pm25 - pmHistory[0];
-  if (historyCount < 60 || change < 0.5) live.pmSoon = live.pm25;
+  if (historyCount < 60 || change < 2 || live.pm25 < pmHistory[49]) live.pmSoon = live.pm25;
   else live.pmSoon = live.pm25 + change * 5;
 }
 
@@ -95,13 +96,18 @@ void readDht() {
   live.temperature = smooth(live.temperature, t);
 }
 
+// Motion only counts when the PIR stays HIGH for over 1 s, so short glitches are ignored
 void readPir() {
   if (seconds < PIR_WARMUP_S) return;
-  if (digitalRead(PIN_PIR) == HIGH) {
+  if (digitalRead(PIN_PIR) == LOW) pirHighSince = 0;
+  else if (pirHighSince == 0) pirHighSince = millis();
+  else if (millis() - pirHighSince > 1000) {
     lastMotion = seconds;
     motionSeen = true;
   }
-  live.occupied = motionSeen && seconds - lastMotion < OCCUPIED_S;
+  bool occupied = motionSeen && seconds - lastMotion < OCCUPIED_S;
+  if (occupied != live.occupied && !demoActive) logEvent(occupied ? "Room: someone came in" : "Room: empty for 1 minute");
+  live.occupied = occupied;
 }
 
 // --- Learning the room's normal air ------------------------------------------------
