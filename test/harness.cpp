@@ -159,6 +159,7 @@ int main(int argc, char **argv) {
   }
   if (sc == "pm_fault") { endT = 60000; simPmStatus = 0x03; }
   if (sc == "pm_fan_recovers") { endT = 90000; script = [&](uint32_t t) { simPmStatus = t < 40000 ? 0xC3 : ((t / 15000) % 2 ? 0x01 : 0x00); }; }
+  if (sc == "pm_fan_flicker") { endT = 120000; script = [&](uint32_t t) { simPmStatus = (t / 10000) % 2 ? 0x03 : 0x00; }; }
   if (sc == "pm_fan_flaky") {
     endT = 260000;
     script = [&](uint32_t t) {

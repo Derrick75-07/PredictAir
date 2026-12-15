@@ -26,6 +26,7 @@ Needs `g++` and Python 3 (Pillow for `render.py`).
 | `pm_unplug` | PM sensor unplugged for 40 s | Shows `--`, recovers |
 | `pm_garbage` | PM sensor returns invalid data | Values rejected |
 | `pm_fault`, `pm_fan_recovers`, `pm_fan_flaky` | PM sensor fan stops and restarts | PM ignored while the fan is faulty, no false alarm when it restarts |
+| `pm_fan_flicker` | Fan status flips between OK and fault every 10 s (seen on the real board) | One bad check is ignored, PM keeps reading |
 | `slow_drift` | Temperature and humidity creep up over 25 minutes | Stays GOOD: the baseline follows slow changes |
 | `no_pm`, `no_dht` | A sensor is missing | Keeps running with the rest |
 | `no_wifi`, `upload_fail` | No Wi-Fi, or ThingSpeak rejects the upload | Keeps working offline, says why on the Serial Monitor |
