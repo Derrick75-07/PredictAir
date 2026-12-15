@@ -34,7 +34,7 @@ Needs `g++` and Python 3 (Pillow for `render.py`).
 | `bounce` | Noisy button contacts | One clean press |
 | `wrap` | `millis()` overflows (after 49.7 days) | Timers keep working |
 
-The simulator includes ThingSpeak and Wi-Fi stand-ins, so uploads are counted too.
+The simulator includes ThingSpeak, Wi-Fi and web server stand-ins, so uploads are counted and the website's `/data` reply is printed at the end of each run.
 
 ## Bugs found and fixed
 

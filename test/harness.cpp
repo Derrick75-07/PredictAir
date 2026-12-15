@@ -213,6 +213,7 @@ int main(int argc, char **argv) {
   printf("beep starts at:");
   for (auto b : beepTimes) printf(" %.1f", (b - start) / 1000.0);
   printf("\nuploads=%d", simUploads);
+  if (webStarted) printf("\nweb / %zu bytes %s\nweb /data %s", server.get("/").size(), server.lastType.c_str(), server.get("/data").c_str());
   printf("\nbaseline pm=%.1f temp=%.1f rh=%.1f  frames=%zu  i2c begins=%d\n", basePm, baseTemp, baseHumid, frames.size(), simI2cBegins);
   std::map<std::string, int> uniq;
   for (auto &w : warnings) uniq[w.substr(w.find(' ') + 1)]++;

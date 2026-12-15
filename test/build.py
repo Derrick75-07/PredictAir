@@ -9,6 +9,7 @@ cfg = open(os.path.join(src, 'config.h')).read()
 if ts == '1': cfg = cfg.replace('#define USE_THINGSPEAK 0', '#define USE_THINGSPEAK 1')
 os.makedirs('build', exist_ok=True)
 open('build/config.h', 'w').write(cfg.replace('unsigned long', 'uint32_t'))
+import shutil; [shutil.copy(os.path.join(src, h), 'build') for h in os.listdir(src) if h.endswith('.h') and h not in ('config.h', 'secrets.h', 'secrets_example.h')]
 open('build/secrets.h', 'w').write('#define WIFI_SSID "x"\n#define WIFI_PASSWORD "y"\n#define TS_WRITE_KEY "z"\n')
 protos = []
 for m in re.finditer(r'^([A-Za-z_][\w \*&<>:]*?\b([A-Za-z_]\w*))\s*\(([^;{}()]*)\)\s*\{', body, re.M):
