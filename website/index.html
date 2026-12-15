@@ -271,7 +271,8 @@ $('fields').innerHTML = ['PM2.5', 'PM10', 'Temperature', 'Humidity', 'Occupied',
 $('log').innerHTML = [
   ['OLED display and I2C bus scan', 1], ['Real-time clock (replaced by internet time)', 1], ['Panasonic SN-GCJA5 PM sensor', 1],
   ['DHT11 temperature and humidity', 1], ['PIR occupancy', 1], ['ThingSpeak upload over Wi-Fi', 1],
-  ['Servo window, lights and buzzer', 1], ['Learning, 5-minute prediction, face screen and demo', 1]
+  ['Servo window, lights and buzzer', 1], ['Learning, 5-minute prediction, face screen and demo', 1],
+  ['Live website served by the ESP32', 1]
 ].map(([t, ok], i) => `<div class="row"><i>${String(i + 1)}</i><span>${t}</span><b class="tag ${ok ? '' : 'hold'}">${ok ? 'Working' : 'Ready, on hold'}</b></div>`).join('');
 
 // ---------- OLED simulation of the built-in demo ----------
