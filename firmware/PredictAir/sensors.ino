@@ -2,7 +2,7 @@
 
 float pmHistory[60];               // PM2.5 of the last 60 seconds, oldest first
 int historyCount = 0;
-int pmFails = 0, dhtFails = 0;
+int pmFails = 0, dhtFails = 0, pmBadChecks = 0;
 bool pmChecked = false, pmHealthy = true;
 unsigned long pmOkSince = 0;       // when the PM fan started running again
 unsigned long lastMotion = 0;
@@ -65,6 +65,9 @@ void checkPmHealth() {
   uint8_t status;
   if (!readPmBytes(0x26, &status, 1)) return;
   bool healthy = (status & 3) != 3 && ((status >> 2) & 3) < 2 && ((status >> 4) & 3) < 2;
+  if (healthy) pmBadChecks = 0;
+  else pmBadChecks++;
+  if (!healthy && pmBadChecks < 2) return;         // one bad check in a row is only a hiccup
   if (pmChecked && healthy == pmHealthy) return;   // only act on changes
 
   if (pmChecked && healthy) {      // fan running again: wait 20 s and start fresh
