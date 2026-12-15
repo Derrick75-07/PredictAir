@@ -75,6 +75,15 @@ public:
 };
 extern SerialClass Serial;
 
+extern bool simWifiUp;
+extern uint32_t simWifiSince;
+inline bool getLocalTime(struct tm *t, int) {           // clock set once Wi-Fi has been up
+  if (!simWifiUp) return false;
+  uint32_t s = 18 * 3600 + 30 * 60 + (simNow - simWifiSince) / 1000;
+  memset(t, 0, sizeof(*t)); t->tm_hour = s / 3600 % 24; t->tm_min = s / 60 % 60; t->tm_sec = s % 60;
+  return true;
+}
+
 class String : public std::string {
 public:
   String() {}
