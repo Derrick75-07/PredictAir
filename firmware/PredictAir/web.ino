@@ -57,12 +57,7 @@ void webUpdate() {
   if (webStarted) server.handleClient();
 }
 
-String webAddress() {
-  return WiFi.softAPIP().toString();
-}
-
 #else
 void webBegin() {}
 void webUpdate() {}
-String webAddress() { return ""; }
 #endif

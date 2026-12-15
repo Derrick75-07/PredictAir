@@ -1,5 +1,5 @@
 // OLED screen: a face that shows the air at a glance, plus three readings
-// The top 16 pixel rows are yellow on two-colour OLEDs, so the level sits there.
+// Single-colour 128x64 OLED: the level in big letters at the top, a face on the left, readings on the right.
 
 void centerText(const char *text, int y, int size) {
   oled.setTextSize(size);
@@ -95,18 +95,10 @@ void showScreen() {
     oled.setTextColor(SSD1306_BLACK);
     centerText(sceneCaption[demoScene], 56, 1);
     oled.setTextColor(SSD1306_WHITE);
-  } else {                         // otherwise the window, the forecast and the website take turns
-    int turn = seconds / 3 % 3;
-    if (turn == 2 && webAddress() != "") {
-      oled.setCursor(0, 56);
-      oled.print("Web " + webAddress());   // the website address
-    } else if (turn == 1) {
-      oled.setCursor(44, 55);
-      oled.printf("Soon: %s", LEVEL_NAME[soonLevel]);
-    } else {
-      oled.setCursor(44, 55);
-      oled.printf("Window %s", WINDOW_NAME[level]);
-    }
+  } else {                         // otherwise the window and the forecast take turns
+    oled.setCursor(44, 55);
+    if (seconds / 3 % 2 == 0) oled.printf("Window %s", WINDOW_NAME[level]);
+    else oled.printf("Soon: %s", LEVEL_NAME[soonLevel]);
   }
   oled.display();
 }
