@@ -83,6 +83,8 @@ No Wi-Fi? Set `USE_THINGSPEAK` to `0` in `config.h` and everything else still wo
 
 ## ThingSpeak fields
 
+Live public charts: [thingspeak.mathworks.com/channels/3620069](https://thingspeak.mathworks.com/channels/3620069)
+
 1 PM2.5 · 2 PM10 · 3 Temperature · 4 Humidity · 5 People in room · 6 Fresh air need % · 7 PM2.5 in 5 min · 8 Window angle
 
 ## Live website
