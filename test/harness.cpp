@@ -28,7 +28,10 @@ std::vector<std::pair<uint32_t, std::vector<uint8_t>>> frames;
 std::vector<std::string> warnings;
 FILE *serialLog = nullptr;
 
-void simDigitalWrite(int p, int v) { pinOut[p] = v; }
+void simDigitalWrite(int p, int v) {
+  if (p == PIN_BUZZER && v && !pinOut[p]) { beepStarts++; beepTimes.push_back(simNow); }
+  pinOut[p] = v;
+}
 void simDelay(uint32_t ms) { simNow += ms; }
 
 bool ledcAttachChannel(uint8_t pin, uint32_t freq, uint8_t res, uint8_t ch) {
@@ -150,7 +153,7 @@ int main(int argc, char **argv) {
     script = [&](uint32_t t) { double s = t / 1000.0; simTemp = 21 + std::min(3.0, s / 300); simRh = 52 + std::min(6.0, s / 200); };
   }
   if (sc == "pm_fault") { endT = 60000; simPmStatus = 0x03; }
-  if (sc == "pm_fan_recovers") { endT = 90000; script = [&](uint32_t t) { simPmStatus = t < 40000 ? 0xC3 : 0x00; }; }
+  if (sc == "pm_fan_recovers") { endT = 90000; script = [&](uint32_t t) { simPmStatus = t < 40000 ? 0xC3 : ((t / 15000) % 2 ? 0x01 : 0x00); }; }
   if (sc == "pm_fan_flaky") {
     endT = 260000;
     script = [&](uint32_t t) {
@@ -163,6 +166,7 @@ int main(int argc, char **argv) {
       pirPulse(t, 0, 260000, 15000);
     };
   }
+  if (sc == "no_oled") { endT = 60000; i2cPresent[0x3C] = false; }
   if (sc == "wrap") { endT = 200000; script = [&](uint32_t t) { press(t, 60000, 200); pirPulse(t, 110000, 200000, 15000); }; }
 
   script(0);
