@@ -1,219 +1,156 @@
-// Sensors: Panasonic SN-GCJA5 (PM), DHT11 (temperature/humidity), HC-SR501 (PIR), DS3231 (clock)
+// Sensors: PM2.5 (SN-GCJA5), temperature and humidity (DHT11), motion (PIR)
 
-void sensorsBegin() {
-  pinMode(PIN_PIR, INPUT_PULLDOWN);
-  dht.begin();
-  rtcReady = rtc.begin();
-  if (rtcReady && rtc.lostPower()) rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
-  logStep("Clock", rtcReady ? timeText() : "not found (time shows --:--:--)");
-}
+float pmHistory[60];               // PM2.5 of the last 60 seconds, oldest first
+int historyCount = 0;
+int pmFails = 0, dhtFails = 0;
+bool pmChecked = false, pmHealthy = true;
+unsigned long pmOkSince = 0;       // when the PM fan started running again
+unsigned long lastMotion = 0;
+bool motionSeen = false;
 
 float smooth(float oldValue, float newValue) {
-  return isnan(oldValue) ? newValue : oldValue + SMOOTHING * (newValue - oldValue);
+  if (isnan(oldValue)) return newValue;
+  return oldValue + 0.3 * (newValue - oldValue);
 }
 
-const char *timeText() {
-  static char text[9] = "--:--:--";
-  if (rtcReady) {
-    DateTime t = rtc.now();
-    snprintf(text, sizeof(text), "%02d:%02d:%02d", t.hour(), t.minute(), t.second());
-  }
-  return text;
+bool readPmBytes(int reg, uint8_t *data, int count) {
+  Wire.beginTransmission(PM_ADDR);
+  Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom((uint8_t)PM_ADDR, (uint8_t)count) != count) return false;
+  for (int i = 0; i < count; i++) data[i] = Wire.read();
+  return true;
 }
 
-// --- Panasonic SN-GCJA5 ------------------------------------------------------
-// Registers 0x00 / 0x04 / 0x08 hold PM1.0 / PM2.5 / PM10 as 32-bit values (LSB first, x0.001 µg/m³).
-
-uint32_t readUint32(const uint8_t *b) {
-  return (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
+float pmValue(uint8_t *b) {        // 4 bytes, lowest first, in 0.001 ug/m3
+  return (b[0] + b[1] * 256UL + b[2] * 65536UL + b[3] * 16777216UL) / 1000.0;
 }
 
 void readPm() {
-  static bool started = false;               // the sensor needs ~8 s after power-up
-  if (!started && millis() < PM_STARTUP_MS) return;
-  started = true;
-
+  if (seconds < 10) return;        // the sensor needs about 8 s after power-up
   uint8_t data[12];
-  Wire.beginTransmission(PM_ADDR);
-  Wire.write(0x00);
-  bool ok = Wire.endTransmission(false) == 0 && Wire.requestFrom(PM_ADDR, (uint8_t)12) == 12;
-  if (ok) for (int i = 0; i < 12; i++) data[i] = Wire.read();
-
-  uint32_t raw25 = ok ? readUint32(data + 4) : 0xFFFFFFFF;
-  uint32_t raw10 = ok ? readUint32(data + 8) : 0xFFFFFFFF;
-  if (raw25 == 0xFFFFFFFF || raw10 == 0xFFFFFFFF || raw25 > 2000000) {   // bad read
-    pmReady = false;
-    if (++pmFails >= 5) live.pm25 = live.pm10 = NAN;   // sensor gone: show "--", not an old value
-    if (pmFails % 30 == 5) resetI2C();                 // try a bus reset, then every 30 s
+  if (!readPmBytes(0x00, data, 12) || pmValue(data + 4) > 2000) {   // no answer or a bad read
+    pmFails++;
+    if (pmFails >= 5) live.pm25 = live.pm10 = live.pmSoon = NAN;
     return;
   }
   pmFails = 0;
-  static unsigned long lastHealthMs = 0;
-  if (lastHealthMs == 0 || millis() - lastHealthMs >= 10000) {   // check the fan and laser every 10 s
-    lastHealthMs = millis();
-    checkPmHealth();
-  }
+  if (seconds % 10 == 0) checkPmHealth();
 
-  // With the fan stopped the sensor reads 0, and just after it restarts the numbers climb
-  // for a while. Neither is real air, so PM is ignored until the fan has run for 20 s.
-  if (!pmHealthy || millis() - pmHealthySinceMs < PM_SETTLE_MS) {
-    pmReady = false;
-    live.pm25 = live.pm10 = NAN;
+  // A stopped fan reads 0, and a restarting fan reads too high for a while: ignore both
+  if (!pmHealthy || (pmOkSince > 0 && seconds - pmOkSince < 20)) {
+    live.pm25 = live.pm10 = live.pmSoon = NAN;
     return;
   }
-  pmReady = true;
-  live.pm25 = smooth(live.pm25, raw25 / 1000.0);
-  live.pm10 = smooth(live.pm10, raw10 / 1000.0);
+  live.pm25 = smooth(live.pm25, pmValue(data + 4));
+  live.pm10 = smooth(live.pm10, pmValue(data + 8));
+
+  // Keep the last 60 seconds
+  if (historyCount == 60) {
+    for (int i = 0; i < 59; i++) pmHistory[i] = pmHistory[i + 1];
+    historyCount = 59;
+  }
+  pmHistory[historyCount] = live.pm25;
+  historyCount++;
+
+  // In 5 minutes: the change over the last minute, continued for 5 more minutes
+  float change = live.pm25 - pmHistory[0];
+  if (historyCount < 60 || change < 0.5) live.pmSoon = live.pm25;
+  else live.pmSoon = live.pm25 + change * 5;
 }
 
-// Status register 0x26 holds 2 bits each for the sensor, photodiode, laser and fan.
-// Photodiode and laser: 2 or 3 = fault. Fan: 2 = calibrating, 3 = not running properly.
+// Status register 0x26: fan in bits 1-0 (3 = not running properly),
+// laser in bits 3-2 and detector in bits 5-4 (2 or 3 = fault)
 void checkPmHealth() {
-  Wire.beginTransmission(PM_ADDR);
-  Wire.write(0x26);
-  if (Wire.endTransmission(false) != 0 || Wire.requestFrom(PM_ADDR, (uint8_t)1) != 1) return;
-  uint8_t status = Wire.read();
+  uint8_t status;
+  if (!readPmBytes(0x26, &status, 1)) return;
+  bool healthy = (status & 3) != 3 && ((status >> 2) & 3) < 2 && ((status >> 4) & 3) < 2;
+  if (pmChecked && healthy == pmHealthy) return;   // only act on changes
 
-  const char *parts[] = {"detector", "laser", "fan"};   // bits 5-4, 3-2, 1-0
-  char text[80] = "";
-  for (int i = 0; i < 3; i++) {
-    int value = (status >> (4 - 2 * i)) & 3;
-    if (value == 3 || (value == 2 && i < 2)) {
-      strcat(text, text[0] ? ", " : "FAULT: ");
-      strcat(text, parts[i]);
-    }
-  }
-  bool wasHealthy = pmHealthy;
-  pmHealthy = text[0] == 0;
-  if (pmHealthy && !wasHealthy) {                       // fan back: old values and trend are not real
-    pmHealthySinceMs = millis();
-    if (!demoActive) clearHistory();
+  if (pmChecked && healthy) {      // fan running again: wait 20 s and start fresh
+    pmOkSince = seconds;
+    historyCount = 0;
     basePm = NAN;
   }
-  if (pmHealthy) strcpy(text, "OK (fan, laser and detector working)");
-  else if ((status & 3) == 3) strcat(text, " (fan not running properly: check 5 V on pin 5)");
-
-  static char lastText[80] = "";
-  if (strcmp(text, lastText) == 0) return;             // only report changes
-  strcpy(lastText, text);
-  logStep("PM sensor", text);
+  pmChecked = true;
+  pmHealthy = healthy;
+  if (healthy) logStep("PM sensor", "OK (fan and laser working)");
+  else logStep("PM sensor", "FAULT: fan not running properly, check 5 V on pin 5");
 }
-
-void resetI2C() {
-  logEvent("PM sensor not answering, I2C bus reset");
-  Wire.end();
-  delay(10);
-  Wire.begin(PIN_SDA, PIN_SCL);
-  Wire.setClock(100000);
-  Wire.setTimeOut(50);
-}
-
-// --- DHT11 -------------------------------------------------------------------
 
 void readDht() {
+  if (seconds % 2 != 0) return;    // the DHT11 can only be read every 2 seconds
   float h = dht.readHumidity();
   float t = dht.readTemperature();
-  if (isnan(h) || isnan(t) || h <= 0 || h > 100 || t < -10 || t > 60) {
-    if (++dhtFails >= 3) dhtReady = false;   // keep the last value for two missed reads
+  if (isnan(h) || isnan(t)) {
+    dhtFails++;
+    if (dhtFails >= 3) live.humidity = live.temperature = NAN;
     return;
   }
   dhtFails = 0;
-  dhtReady = true;
-  live.temperature = smooth(live.temperature, t);
   live.humidity = smooth(live.humidity, h);
+  live.temperature = smooth(live.temperature, t);
 }
-
-// --- PIR ---------------------------------------------------------------------
 
 void readPir() {
-  bool motion = digitalRead(PIN_PIR) == HIGH;
-  digitalWrite(PIN_LED_BOARD, motion);
-  static bool warmedUp = false;             // HC-SR501 gives false triggers while warming up
-  if (!warmedUp && millis() < PIR_WARMUP_MS) return;
-  warmedUp = true;
-
-  live.motion = motion;
-  if (motion) lastMotionMs = millis();
-  live.occupied = lastMotionMs > 0 && millis() - lastMotionMs < OCCUPIED_HOLD_MS;
-}
-
-// --- History + 5-minute forecast ------------------------------------------------
-
-void addToHistory(float value) {
-  if (isnan(value)) return;
-  if (historyCount < HISTORY_LEN) {
-    pmHistory[historyCount++] = value;
-  } else {
-    for (int i = 1; i < HISTORY_LEN; i++) pmHistory[i - 1] = pmHistory[i];
-    pmHistory[HISTORY_LEN - 1] = value;
+  if (seconds < PIR_WARMUP_S) return;
+  if (digitalRead(PIN_PIR) == HIGH) {
+    lastMotion = seconds;
+    motionSeen = true;
   }
+  live.occupied = motionSeen && seconds - lastMotion < OCCUPIED_S;
 }
 
-void clearHistory() {
-  historyCount = 0;
-}
+// --- Learning the room's normal air ------------------------------------------------
 
-// Fits a straight line through the last minute of PM2.5 and extends it 5 minutes (300 s).
-float forecastPm() {
-  if (!pmReady) return NAN;
-  if (historyCount < 20) return live.pm25;
-
-  float sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
-  int n = historyCount;
-  for (int i = 0; i < n; i++) {
-    sumX += i;
-    sumY += pmHistory[i];
-    sumXY += i * pmHistory[i];
-    sumXX += i * i;
-  }
-  float slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);   // µg/m³ per second
-  slope -= FORECAST_MIN_SLOPE;               // ignore tiny trends (noise) without a sudden jump
-  if (slope <= 0) return live.pm25;          // flat or falling
-
-  float forecast = live.pm25 + slope * 300;
-  return min(forecast, live.pm25 + 30);                                  // cap wild guesses
-}
-
-// --- Learning the room baseline --------------------------------------------------
+float sumPm, sumTemp, sumHumid;
+int countPm, countDht;
+unsigned long learnStart = 0;
 
 void startLearning() {
   learning = true;
-  learnStartMs = millis();
-  sumPm = sumTemp = sumHumidity = 0;
+  learnStart = seconds;
+  sumPm = sumTemp = sumHumid = 0;
   countPm = countDht = 0;
-  level = pendingLevel = LEVEL_GOOD;
-  pendingSeconds = 0;
+  level = LEVEL_GOOD;
   ventNeed = 0;
-  strcpy(reason, "Air is normal");
-  setWindow(WINDOW_SHUT);
-  logStep("Learning", "measuring normal air in this room for 30 s...");
+  strcpy(reason, "Air is fresh");
+  setLeds(LEVEL_GOOD);
+  setWindow(WINDOW_ANGLE[LEVEL_GOOD]);
+  logStep("Learning", "measuring the normal air in this room for 30 s...");
 }
 
 void learnUpdate() {
-  setLeds(LEVEL_GOOD);
-  if (pmReady)  { sumPm += live.pm25; countPm++; }
-  if (dhtReady) { sumTemp += live.temperature; sumHumidity += live.humidity; countDht++; }
+  if (!isnan(input.pm25)) {
+    sumPm += input.pm25;
+    countPm++;
+  }
+  if (!isnan(input.temperature)) {
+    sumTemp += input.temperature;
+    sumHumid += input.humidity;
+    countDht++;
+  }
+  if (seconds - learnStart < LEARN_S) return;
 
-  if (millis() - learnStartMs < LEARN_MS) return;
-  basePm       = countPm  ? sumPm / countPm : NAN;
-  baseTemp     = countDht ? sumTemp / countDht : NAN;
-  baseHumidity = countDht ? sumHumidity / countDht : NAN;
   learning = false;
-  char pm[24] = "PM2.5 later";                 // PM not ready yet: set from its first good reading
-  if (!isnan(basePm)) snprintf(pm, sizeof(pm), "PM2.5 %.1f ug/m3", basePm);
-  char text[80];
-  snprintf(text, sizeof(text), "%s | %.1f C | %.0f %% humidity", pm, baseTemp, baseHumidity);
+  basePm = countPm > 0 ? sumPm / countPm : NAN;     // NAN: set later from the first reading
+  baseTemp = countDht > 0 ? sumTemp / countDht : NAN;
+  baseHumid = countDht > 0 ? sumHumid / countDht : NAN;
+
+  char text[64];
+  snprintf(text, sizeof(text), "PM2.5 %.1f | %.1f C | %.0f %% humidity", basePm, baseTemp, baseHumid);
+  if (isnan(basePm)) snprintf(text, sizeof(text), "PM2.5 later | %.1f C | %.0f %% humidity", baseTemp, baseHumid);
   logStep("Normal air", text);
 }
 
-// While the air is GOOD the baseline slowly follows the room, so slow changes
-// (evening cooling, sensors warming up) never cause an alarm. Fast changes still do.
-void followBaseline(float &base, float value) {
-  if (isnan(value)) return;
-  if (isnan(base)) base = value;
-  else base += (value - base) / BASELINE_FOLLOW_S;
+int learnPercent() {
+  return (seconds - learnStart) * 100 / LEARN_S;
 }
 
-int learnProgress() {
-  return constrain((int)((millis() - learnStartMs) * 100 / LEARN_MS), 0, 100);
+// While the air is GOOD the normal values slowly follow the room (about 5 minutes),
+// so slow changes like the evening cooling down never cause an alarm
+void followRoom() {
+  if (!isnan(input.pm25)) basePm += (input.pm25 - basePm) / 300;
+  if (!isnan(input.temperature)) baseTemp += (input.temperature - baseTemp) / 300;
+  if (!isnan(input.humidity)) baseHumid += (input.humidity - baseHumid) / 300;
 }

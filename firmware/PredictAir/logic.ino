@@ -1,93 +1,71 @@
-// Decision: how much ventilation is needed, and which level (GOOD / WARNING / ALERT)
+// Decisions: how much fresh air the room needs, the level, and the alarm
 
-const char *levelName(Level l) {
-  if (l == LEVEL_ALERT)   return "ALERT";
-  if (l == LEVEL_WARNING) return "WARNING";
-  return "GOOD";
-}
+int pendingSeconds = 0;
+unsigned long lastAlarm = 0;
 
-// How close a rise is to its ALERT limit, 0–100 %
-int need(float rise, float alertRise) {
+// How far a reading is above normal, as a percentage of its ALERT limit (0-100)
+int percent(float rise, float alertRise) {
   if (isnan(rise) || rise <= 0) return 0;
-  return min(100, (int)(rise / alertRise * 100));
+  return min(100, (int)(rise * 100 / alertRise));
 }
 
-float orDefault(float value, float fallback) {
-  return isnan(value) ? fallback : value;
+int levelFor(int need) {
+  if (need >= 100) return LEVEL_ALERT;
+  if (need >= 33) return LEVEL_WARNING;
+  return LEVEL_GOOD;
 }
 
 void decide() {
-  if (isnan(basePm) && !isnan(input.pm25) && !demoActive) basePm = input.pm25;   // PM back after a fault
-  float pmBase   = orDefault(basePm, 8);
-  float tempBase = orDefault(baseTemp, 21);
-  float rhBase   = orDefault(baseHumidity, 55);
+  if (isnan(basePm)) basePm = input.pm25;          // sensors that started late
+  if (isnan(baseTemp)) baseTemp = input.temperature;
+  if (isnan(baseHumid)) baseHumid = input.humidity;
 
-  int pmNow      = need(input.pm25 - pmBase, PM_ALERT_RISE);
-  int pmForecast = need(input.pmForecast - pmBase, PM_ALERT_RISE);
-  int humidity   = need(input.humidity - rhBase, RH_ALERT_RISE);
-  int temp       = need(input.temperature - tempBase, TEMP_ALERT_RISE);
+  int pmNeed = percent(input.pm25 - basePm, PM_ALERT_RISE);
+  int soonNeed = percent(input.pmSoon - basePm, PM_ALERT_RISE);
+  int humidNeed = percent(input.humidity - baseHumid, HUMID_ALERT_RISE);
+  int tempNeed = percent(input.temperature - baseTemp, TEMP_ALERT_RISE);
 
-  // The worst factor decides, and the reason is shown on screen
-  ventNeed = pmNow;
-  snprintf(reason, sizeof(reason), "PM2.5 +%.0f", input.pm25 - pmBase);
-  if (pmForecast > ventNeed) {
-    ventNeed = pmForecast;
-    snprintf(reason, sizeof(reason), "PM2.5 in 5min +%.0f", input.pmForecast - pmBase);
+  // The biggest need wins and becomes the reason
+  ventNeed = 0;
+  if (pmNeed > ventNeed)    { ventNeed = pmNeed;    strcpy(reason, "Dusty air"); }
+  if (soonNeed > ventNeed)  { ventNeed = soonNeed;  strcpy(reason, "Dust rising"); }
+  if (humidNeed > ventNeed) { ventNeed = humidNeed; strcpy(reason, "Humid air"); }
+  if (tempNeed > ventNeed)  { ventNeed = tempNeed;  strcpy(reason, "Warm air"); }
+  soonLevel = levelFor(max(soonNeed, max(humidNeed, tempNeed)));
+
+  // A new level has to last 3 seconds, so the window does not flap
+  int target = levelFor(ventNeed);
+  if (target == level) pendingSeconds = 0;
+  else pendingSeconds++;
+  if (pendingSeconds >= 3) changeLevel(target);
+
+  if (level == LEVEL_GOOD && ventNeed < 33) strcpy(reason, "Air is fresh");
+  if (level == LEVEL_GOOD && !demoActive) followRoom();
+  soundAlarm();
+}
+
+void changeLevel(int newLevel) {
+  char text[48];
+  snprintf(text, sizeof(text), "%s -> %s  (%s)", LEVEL_NAME[level], LEVEL_NAME[newLevel], reason);
+  logEvent(text);
+  if (level == LEVEL_ALERT) {      // leaving ALERT: one "all clear" beep
+    beep(1);
+    lastAlarm = 0;
   }
-  if (humidity > ventNeed) {
-    ventNeed = humidity;
-    snprintf(reason, sizeof(reason), "Humidity +%.0f%%", input.humidity - rhBase);
-  }
-  if (temp > ventNeed) {
-    ventNeed = temp;
-    snprintf(reason, sizeof(reason), "Temperature +%.1fC", input.temperature - tempBase);
-  }
-
-  // Target level, with hysteresis so it does not flicker at the boundaries
-  Level target = level;
-  if (level == LEVEL_GOOD) {
-    if (ventNeed >= ALERT_AT) target = LEVEL_ALERT;
-    else if (ventNeed >= WARN_AT) target = LEVEL_WARNING;
-  } else if (level == LEVEL_WARNING) {
-    if (ventNeed >= ALERT_AT) target = LEVEL_ALERT;
-    else if (ventNeed < WARN_EXIT) target = LEVEL_GOOD;
-  } else {
-    if (ventNeed < ALERT_EXIT) target = ventNeed >= WARN_EXIT ? LEVEL_WARNING : LEVEL_GOOD;
-  }
-
-  // A new level must be seen for a few seconds in a row before it is used
-  if (target == pendingLevel) pendingSeconds++;
-  else { pendingLevel = target; pendingSeconds = 1; }
-
-  int confirmSeconds = demoActive ? 2 : CONFIRM_SECONDS;
-  if (target != level && pendingSeconds >= confirmSeconds) {
-    char text[64];
-    snprintf(text, sizeof(text), "%s -> %s  (%s)", levelName(level), levelName(target), reason);
-    logEvent(text);
-    if (level == LEVEL_ALERT) beep(1);          // "all clear"
-    if (target == LEVEL_ALERT) lastAlarmMs = 0;  // alarm straight away
-    level = target;
-  }
-
-  if (level == LEVEL_GOOD && ventNeed < WARN_AT) strcpy(reason, "Air is normal");
-
-  if (level == LEVEL_GOOD && !demoActive) {
-    followBaseline(basePm, input.pm25);
-    followBaseline(baseTemp, input.temperature);
-    followBaseline(baseHumidity, input.humidity);
-  }
-
+  level = newLevel;
+  pendingSeconds = 0;
   setLeds(level);
-  setWindow(level == LEVEL_GOOD ? WINDOW_SHUT : level == LEVEL_WARNING ? WINDOW_HALF : WINDOW_OPEN);
+  setWindow(WINDOW_ANGLE[level]);
+}
 
-  // Alarm only when someone is there to hear it. It repeats only while the air is
-  // still at the ALERT limit, not while it is already getting better.
-  bool someoneHere = input.occupied || input.motion;
-  unsigned long repeatMs = demoActive ? DEMO_ALARM_REPEAT_MS : ALARM_REPEAT_MS;
-  bool due = lastAlarmMs == 0 || (ventNeed >= ALERT_AT && millis() - lastAlarmMs >= repeatMs);
-  if (level == LEVEL_ALERT && someoneHere && due) {
+// Three beeps when ALERT starts, repeated while the air is still that bad,
+// but only when someone is in the room to hear it
+void soundAlarm() {
+  if (level != LEVEL_ALERT || !input.occupied) return;
+  unsigned long repeat = demoActive ? 10 : ALARM_REPEAT_S;
+  if (lastAlarm == 0 || (ventNeed >= 100 && seconds - lastAlarm >= repeat)) {
     beep(3);
-    lastAlarmMs = millis();
+    lastAlarm = seconds;
     logEvent("ALARM: 3 beeps, someone is in the room");
   }
 }
