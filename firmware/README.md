@@ -35,5 +35,3 @@ Each step added and tested one module before everything was combined.
 | `step5_pir/` | HC-SR501 PIR occupancy |
 | `step6_thingspeak/` | ThingSpeak upload with Wi-Fi diagnostics (merged into `cloud.ino`) |
 | `step7_outputs/` | Status LEDs, servo window and buzzer |
-
-The final firmware is also tested on a PC simulator: see [`test/`](../test/README.md).
