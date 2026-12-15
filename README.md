@@ -18,6 +18,7 @@ Most air quality monitors react after a limit has been crossed. PredictAir learn
 - **Occupancy-aware alarm**: only beeps when the PIR has seen someone in the room
 - **Friendly OLED**: a face (happy, unsure, upset) plus PM2.5, temperature and humidity
 - **ThingSpeak dashboard**: 8 fields uploaded every 20 s, clock set from the internet
+- **Live website on the ESP32**: join the Wi-Fi "PredictAir" and open http://192.168.4.1 to see the readings update every 2 s
 - **Sensor health check**: ignores the PM sensor while its fan is not running
 - **Guided demo**: a 70-second story of every feature, started with one button press
 
@@ -72,7 +73,7 @@ Wiring: [`docs/wiring.md`](docs/wiring.md) · Parts: [`docs/parts-list.md`](docs
 3. In `firmware/PredictAir`, copy `secrets_example.h` to `secrets.h` and fill in your 2.4 GHz Wi-Fi and ThingSpeak Write API Key. `secrets.h` is never committed.
 4. Open `PredictAir.ino`, select **DOIT ESP32 DEVKIT V1** and upload. Serial Monitor: **115200 baud**.
 
-No Wi-Fi? Set `USE_THINGSPEAK` to `0` in `config.h` and everything else still works.
+No Wi-Fi? Set `USE_THINGSPEAK` to `0` in `config.h` and everything else still works (without ThingSpeak and the website).
 
 | Action | Result |
 |---|---|
@@ -82,7 +83,18 @@ No Wi-Fi? Set `USE_THINGSPEAK` to `0` in `config.h` and everything else still wo
 
 ## ThingSpeak fields
 
-1 PM2.5 · 2 PM10 · 3 Temperature · 4 Humidity · 5 Occupied · 6 Fresh air need % · 7 PM2.5 in 5 min · 8 Window angle
+1 PM2.5 · 2 PM10 · 3 Temperature · 4 Humidity · 5 People in room · 6 Fresh air need % · 7 PM2.5 in 5 min · 8 Window angle
+
+## Live website
+
+The ESP32 runs its own small website and makes its own Wi-Fi for it, so it works anywhere, with or without the hotspot:
+
+1. On a phone or laptop, join the Wi-Fi **PredictAir** (password `predictair`, set in `config.h`).
+2. Open **http://192.168.4.1** (type `http://`, not `https://`).
+
+The address is also printed on the Serial Monitor and shown on the OLED every few seconds. Devices on the hotspot can use the hotspot address printed on the Serial Monitor.
+
+The page shows the level (green, amber or red), the reason, the fresh air need, PM2.5 now and in 5 minutes, temperature, humidity, people and the window. It asks the ESP32 for new readings (`/data`, JSON) every 2 seconds.
 
 ## Serial Monitor
 
@@ -111,6 +123,8 @@ PredictAir/
 │   │   ├── screen.ino     OLED face screen
 │   │   ├── demo.ino       Guided demo
 │   │   ├── cloud.ino      Wi-Fi and ThingSpeak
+│   │   ├── web.ino        Live website (web server)
+│   │   ├── webpage.h      The website page (HTML)
 │   │   └── log.ino        Serial Monitor
 │   └── step1_ … step7_    Development steps, one module each
 ├── test/                  PC simulator and test scenarios
