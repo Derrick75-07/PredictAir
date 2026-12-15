@@ -12,7 +12,6 @@ int uploads = 0;
 
 void cloudBegin() {
   WiFi.mode(WIFI_AP_STA);                         // joins the hotspot AND makes its own Wi-Fi
-  WiFi.setTxPower(WIFI_POWER_11dBm);              // lower radio power: less noise for the PIR and PM fan
   WiFi.softAP(WEB_WIFI_NAME, WEB_WIFI_PASSWORD);  // own Wi-Fi, for the live website
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);           // hotspot, for ThingSpeak
   ThingSpeak.begin(client);
