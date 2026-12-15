@@ -25,10 +25,10 @@ const int LEVEL_ALERT   = 2;
 const char *LEVEL_NAME[3]  = {"GOOD", "WARNING", "ALERT"};
 const char *WINDOW_NAME[3] = {"shut", "half", "open"};
 
-// ALERT when a reading is this much above the room's normal air. WARNING starts at one third.
-const float PM_ALERT_RISE    = 15;   // ug/m3
-const float HUMID_ALERT_RISE = 15;   // %
-const float TEMP_ALERT_RISE  = 4;    // C (the DHT11 is only accurate to about 2 C)
+// ALERT when a reading is this much above the room's normal air. WARNING starts at half of it.
+const float PM_ALERT_RISE    = 15;   // ug/m3  (WARNING at +7.5)
+const float HUMID_ALERT_RISE = 20;   // %      (WARNING at +10, normal swings are about 5)
+const float TEMP_ALERT_RISE  = 4;    // C      (WARNING at +2, the DHT11 is only accurate to about 2 C)
 
 const int WINDOW_ANGLE[3] = {0, 45, 90};   // shut, half open, open
 
@@ -36,7 +36,7 @@ const int WINDOW_ANGLE[3] = {0, 45, 90};   // shut, half open, open
 const unsigned long LEARN_S        = 30;   // learn the room's normal air
 const unsigned long PIR_WARMUP_S   = 60;   // the PIR gives false triggers at first
 const unsigned long OCCUPIED_S     = 60;   // room counts as occupied for 1 min after motion
-const unsigned long ALARM_REPEAT_S = 30;
+const unsigned long ALARM_REPEAT_S = 60;   // repeat the alarm once a minute while the air is still bad
 const unsigned long UPLOAD_S       = 20;   // ThingSpeak allows one update every 15 s
 
 const unsigned long TS_CHANNEL = 3620069;  // ThingSpeak channel ID

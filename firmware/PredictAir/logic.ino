@@ -11,7 +11,7 @@ int percent(float rise, float alertRise) {
 
 int levelFor(int need) {
   if (need >= 100) return LEVEL_ALERT;
-  if (need >= 33) return LEVEL_WARNING;
+  if (need >= 50) return LEVEL_WARNING;
   return LEVEL_GOOD;
 }
 
@@ -24,23 +24,26 @@ void decide() {
   int soonNeed = percent(input.pmSoon - basePm, PM_ALERT_RISE);
   int humidNeed = percent(input.humidity - baseHumid, HUMID_ALERT_RISE);
   int tempNeed = percent(input.temperature - baseTemp, TEMP_ALERT_RISE);
+  if (pmNeed < 50) soonNeed = min(soonNeed, 99);   // a forecast alone can only give WARNING
 
   // The biggest need wins and becomes the reason
   ventNeed = 0;
+  strcpy(reason, "Air is clearing");
   if (pmNeed > ventNeed)    { ventNeed = pmNeed;    strcpy(reason, "Dusty air"); }
   if (soonNeed > ventNeed)  { ventNeed = soonNeed;  strcpy(reason, "Dust rising"); }
   if (humidNeed > ventNeed) { ventNeed = humidNeed; strcpy(reason, "Humid air"); }
   if (tempNeed > ventNeed)  { ventNeed = tempNeed;  strcpy(reason, "Warm air"); }
   soonLevel = levelFor(max(soonNeed, max(humidNeed, tempNeed)));
 
-  // The level moves one step at a time (GOOD -> WARNING -> ALERT, and back the same way),
-  // and each step has to last 3 seconds, so the window does not flap
+  // The level moves one step at a time (GOOD -> WARNING -> ALERT, and back the same way).
+  // Going up has to last 3 s, going down 10 s, so short spikes never move the window.
   int target = levelFor(ventNeed);
   if (target == level) pendingSeconds = 0;
   else pendingSeconds++;
-  if (pendingSeconds >= 3) changeLevel(target > level ? level + 1 : level - 1);
+  int wait = target > level ? 3 : 10;
+  if (pendingSeconds >= wait) changeLevel(target > level ? level + 1 : level - 1);
 
-  if (level == LEVEL_GOOD && ventNeed < 33) strcpy(reason, "Air is fresh");
+  if (level == LEVEL_GOOD && ventNeed < 50) strcpy(reason, "Air is fresh");
   if (level == LEVEL_GOOD && !demoActive) followRoom();
   soundAlarm();
 }
