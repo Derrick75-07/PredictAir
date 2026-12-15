@@ -1,106 +1,76 @@
-// Guided demo: a scripted story that shows every feature in about 70 seconds.
-// Sensor values are simulated relative to the learned baseline; outputs are real.
+// Guided demo: 7 scenes with made-up readings, while the lights, window and buzzer work for real
 
-struct Scene {
-  const char *title;
-  const char *caption;
-  int seconds;
-};
+const int SCENES = 7;
+const char *sceneTitle[SCENES]   = {"CLEAN AIR", "PEOPLE IN", "PM RISING", "PREDICTION", "HUMIDITY", "ROOM EMPTY", "AIR CLEARS"};
+const char *sceneCaption[SCENES] = {"Normal air, all calm", "Someone walks in", "Dust up: warning",
+                                    "Bad in 5 min: act now", "Steam: humidity high", "Empty room: no alarm",
+                                    "Back to normal"};
+const int sceneSeconds[SCENES]   = {6, 6, 10, 10, 8, 8, 14};
 
-const Scene scenes[] = {
-  {"CLEAN AIR",   "Normal air, all calm",  6},
-  {"PEOPLE IN",   "PIR detects people",    6},
-  {"PM RISING",   "PM2.5 up: warning",    10},
-  {"PREDICTION",  "Bad in 5 min: act now", 10},
-  {"HUMIDITY",    "Steam: humidity high",  8},
-  {"ROOM EMPTY",  "Empty room: no alarm",  8},
-  {"AIR CLEARS",  "Back to normal",       14},
-};
-const int SCENE_COUNT = sizeof(scenes) / sizeof(scenes[0]);
+int demoScene = 0;
+unsigned long sceneStart = 0;
 
 void demoStart() {
   demoActive = true;
+  learning = false;
+  basePm = 8;                      // the demo pretends the room's normal air is this
+  baseTemp = 21;
+  baseHumid = 50;
   demoScene = 0;
-  demoSceneMs = millis();
-  level = pendingLevel = LEVEL_GOOD;
-  pendingSeconds = 0;
-  lastAlarmMs = 0;
-  clearHistory();
-  Serial.println();
-  logStep("Demo", "started (simulated readings, real outputs)");
+  sceneStart = seconds;
+  logStep("Demo", "started (made-up readings, real outputs)");
+  if (level != LEVEL_GOOD) changeLevel(LEVEL_GOOD);
   logScene();
 }
 
 void demoStop() {
   demoActive = false;
-  level = pendingLevel = LEVEL_GOOD;
-  pendingSeconds = 0;
-  clearHistory();
-  logStep("Demo", "finished, back to live readings");
-  logRestartTable();
-  if (learning) startLearning();   // demo interrupted learning: start it again
+  logStep("Demo", "finished");
+  startLearning();                 // learn the real room again
 }
-
-int demoSceneCount()      { return SCENE_COUNT; }
 
 void logScene() {
-  Serial.printf("  Scene %d/%d  %-11s %s\n", demoScene + 1, SCENE_COUNT, scenes[demoScene].title, scenes[demoScene].caption);
+  Serial.printf("  Scene %d/7  %-11s %s\n", demoScene + 1, sceneTitle[demoScene], sceneCaption[demoScene]);
 }
-const char *demoCaption() { return scenes[demoScene].caption; }
 
 void demoUpdate() {
-  float t = (millis() - demoSceneMs) / 1000.0;
-  if (t >= scenes[demoScene].seconds) {
+  int t = seconds - sceneStart;
+  if (t >= sceneSeconds[demoScene]) {
     demoScene++;
-    demoSceneMs = millis();
+    sceneStart = seconds;
     t = 0;
-    if (demoScene >= SCENE_COUNT) {
+    if (demoScene == SCENES) {
       demoStop();
       return;
     }
     logScene();
   }
 
-  float pm = orDefault(basePm, 8);
-  float rh = orDefault(baseHumidity, 55);
-  float temp = orDefault(baseTemp, 21);
-
-  input.pm25 = pm;
-  input.pmForecast = pm;
-  input.pm10 = pm * 1.3;
-  input.humidity = rh;
-  input.temperature = temp;
+  input.pm25 = 8;
+  input.pmSoon = 8;
+  input.temperature = 21;
+  input.humidity = 50;
   input.occupied = true;
-  input.motion = false;
 
-  switch (demoScene) {
-    case 0:   // clean air, nobody home
-      input.occupied = false;
-      break;
-    case 1:   // people walk in
-      input.motion = t < 2;
-      break;
-    case 2:   // PM2.5 climbs to +7: WARNING, window half open
-      input.pm25 = pm + min(t * 0.8f, 7.0f);
-      input.pmForecast = input.pm25 + 3;
-      break;
-    case 3:   // still below the limit now, but the forecast crosses it: ALERT early
-      input.pm25 = pm + 7 + min(t * 0.4f, 4.0f);
-      input.pmForecast = input.pm25 + 10;
-      break;
-    case 4:   // shower steam: humidity +17 %
-      input.pm25 = pm + 3;
-      input.pmForecast = input.pm25;
-      input.humidity = rh + 16 + min(t, 1.0f);
-      break;
-    case 5:   // everyone leaves: still ALERT, but the buzzer stays quiet
-      input.occupied = false;
-      input.pm25 = pm + 3;
-      input.pmForecast = input.pm25;
-      input.humidity = rh + 17;
-      break;
-    case 6:   // air clears: ALERT -> WARNING -> GOOD
-      input.humidity = rh + max(11.0f - t * 1.2f, 0.0f);
-      break;
+  if (demoScene == 0) input.occupied = false;
+  if (demoScene == 2) {            // dust rises slowly: WARNING
+    input.pm25 = 8 + min(t * 0.8, 7.0);
+    input.pmSoon = input.pm25 + 3;
   }
+  if (demoScene == 3) {            // the trend says it will be bad soon: ALERT now
+    input.pm25 = 15 + min(t * 0.4, 4.0);
+    input.pmSoon = input.pm25 + 10;
+  }
+  if (demoScene == 4) {            // shower steam
+    input.pm25 = 11;
+    input.pmSoon = 11;
+    input.humidity = 66 + min(t, 1);
+  }
+  if (demoScene == 5) {            // still bad, but nobody to hear an alarm
+    input.pm25 = 11;
+    input.pmSoon = 11;
+    input.humidity = 67;
+    input.occupied = false;
+  }
+  if (demoScene == 6) input.humidity = 50 + max(11 - t * 1.2, 0.0);
 }
