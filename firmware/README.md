@@ -6,18 +6,18 @@ Open `PredictAir/PredictAir.ino` in the Arduino IDE. All tabs in the folder are 
 
 | File | Contents |
 |---|---|
-| `PredictAir.ino` | Global state, `setup()` and the 1-second main loop |
-| `config.h` | Pins, alert limits, timings, `USE_THINGSPEAK` switch |
-| `sensors.ino` | SN-GCJA5, DHT11, PIR, DS3231, PM2.5 history, forecast, baseline learning |
-| `logic.ino` | Ventilation need, level with hysteresis, alarm |
-| `outputs.ino` | LEDs, servo window, buzzer, BOOT button, self-test |
-| `screen.ino` | OLED interface |
+| `PredictAir.ino` | Shared values, `setup()` and the once-a-second loop |
+| `config.h` | Options (`USE_THINGSPEAK`, `BUZZER_PASSIVE`), pins, limits, timings |
+| `sensors.ino` | SN-GCJA5 PM sensor, DHT11, PIR, 5-minute prediction, learning the room |
+| `logic.ino` | Fresh air need, level, alarm |
+| `outputs.ino` | Lights, servo window, buzzer, BOOT button, self-test |
+| `screen.ino` | OLED face screen |
 | `demo.ino` | Guided demo scenes |
-| `log.ino` | Serial Monitor output: start-up checklist, table, events (or CSV) |
-| `cloud.ino` | ThingSpeak upload and internet time (compiled only when enabled) |
+| `cloud.ino` | Wi-Fi, internet time and ThingSpeak upload |
+| `log.ino` | Serial Monitor: start-up checklist, table, events |
 | `secrets_example.h` | Template for `secrets.h` (Wi-Fi and API key) |
 
-Libraries: Adafruit SSD1306, Adafruit GFX, RTClib, DHT sensor library, Adafruit Unified Sensor.
+Libraries: Adafruit SSD1306, Adafruit GFX, DHT sensor library, Adafruit Unified Sensor, ThingSpeak.
 Board: **DOIT ESP32 DEVKIT V1** · Serial Monitor: **115200 baud**.
 
 ## Development steps
@@ -27,7 +27,7 @@ Each step added and tested one module before everything was combined.
 | Folder | Module |
 |---|---|
 | `step1_oled_test/` | OLED and I2C bus scan |
-| `step2_rtc_test/` | DS3231 real-time clock |
+| `step2_rtc_test/` | DS3231 real-time clock (not used in the final build) |
 | `step3_pm_sensor/` | Panasonic SN-GCJA5 PM sensor |
 | `step4_dht11/` | DHT11 temperature and humidity |
 | `step5_pir/` | HC-SR501 PIR occupancy |
