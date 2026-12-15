@@ -1,5 +1,6 @@
 // Simulation harness: appended after the merged sketch.
 #include "font5x8.h"
+#include "esp_system.h"
 #include <functional>
 #include <map>
 
@@ -19,7 +20,12 @@ SerialClass Serial;
 TwoWire Wire;
 #if USE_THINGSPEAK
 WiFiClass WiFi;
+ThingSpeakClass ThingSpeak;
 #endif
+bool simWifiUp = false;
+uint32_t simWifiSince = 0;
+int simUploads = 0, simUploadCode = 200;
+bool simWifiPlan = true;
 
 int beepStarts = 0;
 std::vector<uint32_t> beepTimes;
@@ -134,7 +140,6 @@ int main(int argc, char **argv) {
   if (sc == "pm_garbage") { endT = 120000; script = [&](uint32_t t) { simPmGarbage = t >= 60000 && t < 80000; }; }
   if (sc == "no_pm") { endT = 100000; i2cPresent[0x33] = false; }
   if (sc == "no_dht") { endT = 100000; simDhtPresent = false; script = [&](uint32_t t) { press(t, 50000, 200); }; }
-  if (sc == "no_rtc") { endT = 60000; simRtcPresent = false; }
   if (sc == "long_press") {
     endT = 140000;
     script = [&](uint32_t t) { double s = t / 1000.0; simRh = s > 40 && s < 70 ? 68 : 52; pirPulse(t, 0, 140000, 15000); press(t, 60000, 3500); };
@@ -166,6 +171,8 @@ int main(int argc, char **argv) {
       pirPulse(t, 0, 260000, 15000);
     };
   }
+  if (sc == "no_wifi") { endT = 90000; simWifiPlan = false; }
+  if (sc == "upload_fail") { endT = 90000; simUploadCode = -301; }
   if (sc == "no_oled") { endT = 60000; i2cPresent[0x3C] = false; }
   if (sc == "wrap") { endT = 200000; script = [&](uint32_t t) { press(t, 60000, 200); pirPulse(t, 110000, 200000, 15000); }; }
 
@@ -180,7 +187,10 @@ int main(int argc, char **argv) {
   uint32_t prevE = simNow - start;
   while ((uint32_t)(simNow - start) < endT) {
     uint32_t e = simNow - start;
-    for (uint32_t t = prevE; t <= e; t++) script(t);
+    for (uint32_t t = prevE; t <= e; t++) {
+      script(t);
+      if (simWifiPlan && !simWifiUp && t >= 5000) { simWifiUp = true; simWifiSince = simNow; }
+    }
     prevE = e + 1;
     loop();
     simNow += 1;
@@ -188,8 +198,8 @@ int main(int argc, char **argv) {
     if (sec != lastSec) {
       lastSec = sec;
       fprintf(tbl, "%4u %5d %4d %3d %-7s %4d %3d %3d %5d  %d %d %d %5d %5.1f %6.1f %5.1f %3d %s\n", sec, learning, demoActive, demoScene + 1,
-              levelName(level), ventNeed, windowAngle, windowTarget, servoAngleFromDuty(), pinOut[PIN_LED_GREEN], pinOut[PIN_LED_AMBER],
-              pinOut[PIN_LED_RED], beepStarts, input.pm25, input.pmForecast, input.humidity, (int)input.occupied, reason);
+              LEVEL_NAME[level], ventNeed, windowAngle, WINDOW_ANGLE[level], servoAngleFromDuty(), pinOut[PIN_LED_GREEN], pinOut[PIN_LED_AMBER],
+              pinOut[PIN_LED_RED], beepStarts, input.pm25, input.pmSoon, input.humidity, (int)input.occupied, reason);
     }
   }
   fclose(tbl);
@@ -201,7 +211,8 @@ int main(int argc, char **argv) {
 
   printf("beep starts at:");
   for (auto b : beepTimes) printf(" %.1f", (b - start) / 1000.0);
-  printf("\nbaseline pm=%.1f temp=%.1f rh=%.1f  frames=%zu  i2c begins=%d\n", basePm, baseTemp, baseHumidity, frames.size(), simI2cBegins);
+  printf("\nuploads=%d", simUploads);
+  printf("\nbaseline pm=%.1f temp=%.1f rh=%.1f  frames=%zu  i2c begins=%d\n", basePm, baseTemp, baseHumid, frames.size(), simI2cBegins);
   std::map<std::string, int> uniq;
   for (auto &w : warnings) uniq[w.substr(w.find(' ') + 1)]++;
   for (auto &u : uniq) printf("WARN x%d: %s\n", u.second, u.first.c_str());

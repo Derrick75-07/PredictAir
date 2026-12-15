@@ -16,21 +16,24 @@ Needs `g++` and Python 3 (Pillow for `render.py`).
 | Scenario | What happens | Checked |
 |---|---|---|
 | `boot` | Normal start-up in clean air | Self-test, 30 s learning, GOOD, window shut |
-| `brownout` | Restart after a power dip | Warning screen, then normal start |
+| `no_oled` | OLED missing | Start-up checklist says what to check |
 | `demo` | Short BOOT press after learning | All 7 scenes, levels, window, beeps, ends in GOOD |
 | `demo_learning` | Demo started during learning | Learning starts again after the demo |
 | `demo_stop` | Demo stopped half way | Back to live readings |
-| `rising_pm` | PM2.5 climbs slowly, then falls | Forecast warns early, alarm stops repeating once air improves |
+| `rising_pm` | PM2.5 climbs slowly, then falls | Prediction warns early, alarm stops repeating once air improves |
 | `kettle` | Humidity jumps with people in the room | ALERT, repeating alarm, all-clear beep |
 | `empty_alert` | Bad air in an empty room, then someone walks in | Silent while empty, alarm when they arrive |
-| `pm_unplug` | PM sensor unplugged for 40 s | Shows `--` and "no data", recovers |
+| `pm_unplug` | PM sensor unplugged for 40 s | Shows `--`, recovers |
 | `pm_garbage` | PM sensor returns invalid data | Values rejected |
 | `pm_fault`, `pm_fan_recovers`, `pm_fan_flaky` | PM sensor fan stops and restarts | PM ignored while the fan is faulty, no false alarm when it restarts |
 | `slow_drift` | Temperature and humidity creep up over 25 minutes | Stays GOOD: the baseline follows slow changes |
-| `no_pm`, `no_dht`, `no_rtc` | A part is missing | Keeps running with the rest |
+| `no_pm`, `no_dht` | A sensor is missing | Keeps running with the rest |
+| `no_wifi`, `upload_fail` | No Wi-Fi, or ThingSpeak rejects the upload | Keeps working offline, says why on the Serial Monitor |
 | `long_press` | BOOT held 3 s during ALERT | Re-learns with the window shut |
 | `bounce` | Noisy button contacts | One clean press |
 | `wrap` | `millis()` overflows (after 49.7 days) | Timers keep working |
+
+The simulator includes ThingSpeak and Wi-Fi stand-ins, so uploads are counted too.
 
 ## Bugs found and fixed
 
