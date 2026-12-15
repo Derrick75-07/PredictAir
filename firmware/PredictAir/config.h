@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 #define USE_THINGSPEAK 0            // 1 = upload to ThingSpeak (needs secrets.h)
 #define LOG_CSV        0            // 1 = Serial Monitor prints CSV for spreadsheets
+#define BUZZER_PASSIVE 0            // 0 = active buzzer (beeps on its own), 1 = passive (needs a tone)
 const unsigned long CLOUD_INTERVAL_MS = 20000;   // free plan: max 1 update / 15 s
 
 // ---------------------------------------------------------------------------

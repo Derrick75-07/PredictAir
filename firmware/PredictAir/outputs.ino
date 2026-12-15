@@ -12,7 +12,8 @@ void outputsBegin() {
   // Channels 0 and 2 use different hardware timers, so the 50 Hz servo signal
   // cannot change the buzzer's 2 kHz tone (channels 0 and 1 would share a timer).
   ledcAttachChannel(PIN_SERVO, 50, 14, 0);
-  ledcAttachChannel(PIN_BUZZER, 2000, 8, 2);
+  if (BUZZER_PASSIVE) ledcAttachChannel(PIN_BUZZER, 2000, 8, 2);
+  else pinMode(PIN_BUZZER, OUTPUT);
   buzzer(false);
   servoRelease();
 }
@@ -60,7 +61,8 @@ const char *windowName() {
 
 void buzzer(bool on) {
   buzzerOn = on;
-  ledcWrite(PIN_BUZZER, on ? 128 : 0);
+  if (BUZZER_PASSIVE) ledcWrite(PIN_BUZZER, on ? 128 : 0);   // passive: 2 kHz tone
+  else digitalWrite(PIN_BUZZER, on ? HIGH : LOW);            // active: steady on, it makes its own tone
 }
 
 void beep(int times) {
@@ -143,7 +145,7 @@ void selfTest() {
 
   screenTest(5, "BUZZER");
   buzzer(true);
-  delay(150);
+  delay(400);
   buzzer(false);
   delay(500);
   logStep("Self-test", "LEDs, window and buzzer done");
