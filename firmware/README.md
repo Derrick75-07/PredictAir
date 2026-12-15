@@ -14,6 +14,8 @@ Open `PredictAir/PredictAir.ino` in the Arduino IDE. All tabs in the folder are 
 | `screen.ino` | OLED face screen |
 | `demo.ino` | Guided demo scenes |
 | `cloud.ino` | Wi-Fi, internet time and ThingSpeak upload |
+| `web.ino` | Live website: serves the page and the readings (`/data`) |
+| `webpage.h` | The website page (HTML and a little JavaScript) |
 | `log.ino` | Serial Monitor: start-up checklist, table, events |
 | `secrets_example.h` | Template for `secrets.h` (Wi-Fi and API key) |
 
