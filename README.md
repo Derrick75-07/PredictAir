@@ -19,7 +19,7 @@ Most air quality monitors react after a limit has been crossed. PredictAir learn
 - **Friendly OLED**: a face (happy, unsure, upset) plus PM2.5, temperature and humidity
 - **ThingSpeak dashboard**: 8 fields uploaded every 20 s, clock set from the internet
 - **Live website on the ESP32**: join the Wi-Fi "PredictAir" and open http://192.168.4.1 to see the readings update every 2 s
-- **Sensor health check**: ignores the PM sensor while its fan is not running, and PIR glitches shorter than 1 s
+- **Sensor health check**: ignores the PM sensor while its fan is not running, and PIR glitches shorter than 0.5 s
 - **Guided demo**: a 76-second story of every feature, started with one button press; afterwards it goes back to the real room
 
 ## How it decides
@@ -140,7 +140,7 @@ Each module was built and tested on the breadboard one step at a time (`firmware
 | DHT11 warms up next to the ESP32 | Normal air slowly follows the room while it is GOOD; temperature ALERT at +4 °C |
 | Normal humidity swings by about 5 % | WARNING at +10 %, ALERT at +20 % |
 | PM fan sometimes stops or stutters | Fan health check; PM ignored until the fan has run properly for 20 s |
-| Short PIR glitches | Motion counts only if the PIR stays on for over 1 s |
+| Short PIR glitches, and "people" shown too long | Motion counts only if the PIR stays on for over 0.5 s; the room shows empty 5 s after the last movement |
 | A falling dust cloud looked like "rising" | Forecast only while the dust is really going up |
 | Window flapped on a limit | Up after 3 s, down after 10 s, one level at a time |
 
