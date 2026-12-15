@@ -95,10 +95,18 @@ void showScreen() {
     oled.setTextColor(SSD1306_BLACK);
     centerText(sceneCaption[demoScene], 56, 1);
     oled.setTextColor(SSD1306_WHITE);
-  } else {                         // otherwise the window and the forecast take turns
-    oled.setCursor(44, 55);
-    if (seconds / 3 % 2 == 0) oled.printf("Window %s", WINDOW_NAME[level]);
-    else oled.printf("Soon: %s", LEVEL_NAME[soonLevel]);
+  } else {                         // otherwise the window, the forecast and the website take turns
+    int turn = seconds / 3 % 3;
+    if (turn == 2 && cloudOnline()) {
+      oled.setCursor(0, 56);
+      oled.print(webAddress());     // the website address
+    } else if (turn == 1) {
+      oled.setCursor(44, 55);
+      oled.printf("Soon: %s", LEVEL_NAME[soonLevel]);
+    } else {
+      oled.setCursor(44, 55);
+      oled.printf("Window %s", WINDOW_NAME[level]);
+    }
   }
   oled.display();
 }
