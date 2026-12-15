@@ -124,7 +124,7 @@ nav .wrap{display:flex;align-items:center;gap:20px;height:62px}
     <thead><tr><th>Reading</th><th>Warning from</th><th>Alert from</th></tr></thead>
     <tbody id="limits"></tbody>
   </table></div>
-  <p style="margin-top:14px;font-size:14px;color:var(--soft)">Rises are measured against the baseline learned in the first 30 seconds. A new level must hold for 3 seconds before it is used, so the window never flickers.</p>
+  <p style="margin-top:14px;font-size:14px;color:var(--soft)">Rises are measured against the baseline learned in the first 30 seconds. The level moves one step at a time (GOOD → WARNING → ALERT, and back down through WARNING), and each step must hold for 3 seconds, so the window opens and closes in stages.</p>
 </div></section>
 
 <style>
@@ -177,7 +177,7 @@ nav .wrap{display:flex;align-items:center;gap:20px;height:62px}
 </style>
 <section id="cloud"><div class="wrap cloud">
   <div>
-    <span class="badge">Ready, switched off for the demo</span>
+    <span class="badge">Live: uploads every 20 seconds</span>
     <h2>ThingSpeak cloud dashboard</h2>
     <p class="lead">With one setting (<code>USE_THINGSPEAK 1</code>) the ESP32 joins Wi-Fi, sets its clock from the internet and uploads every 20 seconds to a private ThingSpeak channel with eight charted fields.</p>
     <p style="color:var(--soft)">The ESP32 only connects to 2.4 GHz networks. Wi-Fi password and API key stay in a local <code>secrets.h</code> that is never committed.</p>
@@ -217,7 +217,7 @@ const $ = id => document.getElementById(id);
 $('steps').innerHTML = [
   ['Sense', 'Laser PM2.5 and PM10, temperature, humidity and PIR occupancy, read every second and smoothed.'],
   ['Learn', 'For 30 seconds it measures what normal air is in this room, then slowly follows normal drift while the air is good.'],
-  ['Predict', 'A straight line through the last minute of PM2.5 is extended five minutes ahead.'],
+  ['Predict', 'The change in PM2.5 over the last minute is continued for five more minutes.'],
   ['Act', 'The worst reading or forecast sets the level, the window angle, the lights and the alarm.']
 ].map(([t, d], i) => `<div class="step"><i>${i + 1}</i><h3>${t}</h3><p>${d}</p></div>`).join('');
 
@@ -247,17 +247,16 @@ $('story').innerHTML = scenes.map(([t, c, s], i) =>
 
 $('parts').innerHTML = [
   ['ESP32', 'DOIT DevKit V1: Wi-Fi microcontroller running the whole system'],
-  ['SN-GCJA5', 'Panasonic laser particle sensor: PM1.0, PM2.5 and PM10 over I2C'],
+  ['SN-GCJA5', 'Panasonic laser particle sensor: PM2.5 and PM10 over I2C, with fan health check'],
   ['DHT11', 'Grove temperature and humidity sensor'],
   ['HC-SR501', 'PIR motion sensor for room occupancy'],
-  ['DS3231', 'Real-time clock for timestamps when offline'],
   ['SSD1306', '0.96" 128×64 OLED status screen'],
   ['Servo', 'Opens a model window shut, half or fully'],
   ['Outputs', 'Green, amber and red LEDs and a buzzer switched by an IRLZ44N MOSFET']
 ].map(([n, d]) => `<div class="part"><b>${n}</b><span>${d}</span></div>`).join('');
 
 $('pins').innerHTML = [
-  ['21 / 22', 'I2C SDA / SCL: OLED, clock, PM sensor'],
+  ['21 / 22', 'I2C SDA / SCL: OLED and PM sensor'],
   ['4', 'DHT11 data'],
   ['27', 'PIR output'],
   ['13', 'Servo signal'],
@@ -266,41 +265,35 @@ $('pins').innerHTML = [
   ['0', 'BOOT button: demo / re-learn']
 ].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 
-$('fields').innerHTML = ['PM2.5', 'PM10', 'Temperature', 'Humidity', 'Occupied', 'Ventilation %', 'PM2.5 forecast', 'Window angle']
+$('fields').innerHTML = ['PM2.5', 'PM10', 'Temperature', 'Humidity', 'Occupied', 'Fresh air need %', 'PM2.5 in 5 min', 'Window angle']
   .map((f, i) => `<div class="field"><small>Field ${i + 1}</small><b>${f}</b></div>`).join('');
 
 $('log').innerHTML = [
-  ['OLED display and I2C bus scan', 1], ['DS3231 real-time clock', 1], ['Panasonic SN-GCJA5 PM sensor', 1],
-  ['DHT11 temperature and humidity', 1], ['PIR occupancy', 1], ['ThingSpeak upload over Wi-Fi', 0],
-  ['Servo window, lights and buzzer', 1], ['Learning, 5-minute forecast and guided demo', 1]
+  ['OLED display and I2C bus scan', 1], ['Real-time clock (replaced by internet time)', 1], ['Panasonic SN-GCJA5 PM sensor', 1],
+  ['DHT11 temperature and humidity', 1], ['PIR occupancy', 1], ['ThingSpeak upload over Wi-Fi', 1],
+  ['Servo window, lights and buzzer', 1], ['Learning, 5-minute prediction, face screen and demo', 1]
 ].map(([t, ok], i) => `<div class="row"><i>${String(i + 1)}</i><span>${t}</span><b class="tag ${ok ? '' : 'hold'}">${ok ? 'Working' : 'Ready, on hold'}</b></div>`).join('');
 
 // ---------- OLED simulation of the built-in demo ----------
 const cv = $('oled'), g = cv.getContext('2d'), S = 3;
 const YELLOW = '#ffd21f', BLUE = '#5fd0ff';
-const base = { pm: 8, rh: 55, t: 21 };
-let scene = 0, t0 = performance.now(), last = 0, level = 0, pending = 0, held = 0, hist = [];
+const base = { pm: 8, rh: 50, t: 21 };
+let scene = 0, t0 = performance.now(), last = 0, level = 0, pending = 0;
 
 function inputs(i, t) {
-  const v = { pm: base.pm, f: base.pm, rh: base.rh, temp: base.t, occ: true, move: false };
+  const v = { pm: 8, soon: 8, rh: 50, temp: 21, occ: true };
   if (i === 0) v.occ = false;
-  if (i === 1) v.move = t < 2;
-  if (i === 2) { v.pm += Math.min(t * .8, 7); v.f = v.pm + 3; }
-  if (i === 3) { v.pm += 7 + Math.min(t * .4, 4); v.f = v.pm + 10; }
-  if (i === 4) { v.pm += 3; v.f = v.pm; v.rh += 16 + Math.min(t, 1); }
-  if (i === 5) { v.occ = false; v.pm += 3; v.f = v.pm; v.rh += 17; }
-  if (i === 6) v.rh += Math.max(11 - t * 1.2, 0);
+  if (i === 2) { v.pm = 8 + Math.min(t * .8, 7); v.soon = v.pm + 3; }
+  if (i === 3) { v.pm = 15 + Math.min(t * .4, 4); v.soon = v.pm + 10; }
+  if (i === 4) { v.pm = 11; v.soon = 11; v.rh = 66 + Math.min(t, 1); }
+  if (i === 5) { v.pm = 11; v.soon = 11; v.rh = 67; v.occ = false; }
+  if (i === 6) v.rh = 50 + Math.max(11 - t * 1.2, 0);
   return v;
 }
 
 function need(v) {
-  const n = (r, a) => Math.max(0, Math.min(100, r / a * 100));
-  const parts = [
-    [n(v.pm - base.pm, 15), `PM2.5 +${Math.round(v.pm - base.pm)}`],
-    [n(v.f - base.pm, 15), `PM2.5 in 5min +${Math.round(v.f - base.pm)}`],
-    [n(v.rh - base.rh, 15), `Humidity +${Math.round(v.rh - base.rh)}%`]
-  ].sort((a, b) => b[0] - a[0]);
-  return { pct: Math.round(parts[0][0]), why: parts[0][0] < 33 ? 'Air is normal' : parts[0][1] };
+  const p = (rise, limit) => Math.max(0, Math.min(100, Math.floor(rise * 100 / limit)));
+  return Math.max(p(v.pm - base.pm, 15), p(v.soon - base.pm, 15), p(v.rh - base.rh, 15));
 }
 
 function text(s, x, y, size, color) {
@@ -310,47 +303,34 @@ function text(s, x, y, size, color) {
   g.fillText(s, x * S, y * S - size * S);
 }
 
-function draw(v, n) {
+function line(x1, y1, x2, y2) {
+  g.beginPath(); g.moveTo(x1 * S, y1 * S); g.lineTo(x2 * S, y2 * S); g.stroke();
+}
+
+function draw(v) {
   g.fillStyle = '#05070b';
   g.fillRect(0, 0, cv.width, cv.height);
-  const word = ['GOOD', 'WARNING', 'ALERT'][level];
-  text(word, 0, 0, 2, YELLOW);
-  g.fillStyle = YELLOW;
-  g.fillRect(98 * S, 0, 30 * S, 15 * S);
-  text('DEMO', 101, 1, 1, '#05070b');
-  text(`${scene + 1}/7`, 104, 9, 1, '#05070b');
+  text(['GOOD', 'WARNING', 'ALERT'][level], 0, 0, 2, YELLOW);
+  text('DEMO', 104, 4, 1, YELLOW);
 
-  text('PM2.5', 0, 19, 1, BLUE);
-  text(String(Math.round(v.pm)), 0, 29, 2, BLUE);
-
-  const L = 44, T = 18, W = 84, H = 26, nowX = L + W - 22;
-  const alert = base.pm + 15;
-  const lo = Math.max(0, Math.min(base.pm, ...hist, v.f) - 2), hi = Math.max(alert, ...hist, v.f) + 2;
-  const y = val => T + H - 1 - (val - lo) * (H - 1) / (hi - lo);
-  g.fillStyle = BLUE;
-  for (let x = L; x < L + W; x += 3) g.fillRect(x * S, Math.round(y(alert)) * S, S, S);
-  for (let yy = T; yy < T + H; yy += 2) g.fillRect(nowX * S, yy * S, S, S);
-  g.fillRect(L * S, (T + H) * S, W * S, S);
-  g.strokeStyle = BLUE; g.lineWidth = S;
-  g.beginPath();
-  hist.forEach((p, i) => {
-    const x = (nowX - (hist.length - 1 - i) * (nowX - L) / 59) * S;
-    i ? g.lineTo(x, y(p) * S) : g.moveTo(x, y(p) * S);
-  });
-  g.stroke();
-  if (hist.length) {
-    g.setLineDash([2 * S, 2 * S]);
-    g.beginPath(); g.moveTo(nowX * S, y(hist[hist.length - 1]) * S); g.lineTo((L + W - 2) * S, y(v.f) * S); g.stroke();
-    g.setLineDash([]);
-    g.beginPath(); g.arc((L + W - 2) * S, y(v.f) * S, 2 * S, 0, 7); g.fill();
+  g.strokeStyle = BLUE; g.fillStyle = BLUE; g.lineWidth = S;
+  g.beginPath(); g.arc(20 * S, 38 * S, 16 * S, 0, 7); g.stroke();
+  if (level === 2) {
+    line(12, 30, 16, 34); line(12, 34, 16, 30); line(24, 30, 28, 34); line(24, 34, 28, 30);
+    g.beginPath(); g.arc(20 * S, 45 * S, 3 * S, 0, 7); g.stroke();
+  } else {
+    g.beginPath(); g.arc(14 * S, 32 * S, 2 * S, 0, 7); g.arc(26 * S, 32 * S, 2 * S, 0, 7); g.fill();
+    if (level === 0) { line(12, 41, 16, 45); line(16, 45, 24, 45); line(24, 45, 28, 41); }
+    else line(13, 44, 27, 44);
   }
 
-  text('VENT', 0, 48, 1, BLUE);
-  g.strokeRect(27 * S, 46 * S, 72 * S, 9 * S);
-  g.fillRect(29 * S, 48 * S, (68 * n.pct / 100) * S, 5 * S);
-  text(`${String(n.pct).padStart(3)}%`, 104, 48, 1, BLUE);
+  const row = (y, label, value) => { text(label, 44, y, 1, BLUE); text(value, 128 - value.length * 6, y, 1, BLUE); };
+  row(19, 'PM2.5', String(Math.round(v.pm)));
+  row(30, 'Temp', v.temp.toFixed(1) + '°C');
+  row(41, 'Humid', Math.round(v.rh) + '%');
 
-  g.fillRect(0, 55 * S, 128 * S, 9 * S);
+  g.fillStyle = BLUE;
+  g.fillRect(0, 56 * S, 128 * S, 8 * S);
   const cap = scenes[scene][1];
   text(cap, (128 - cap.length * 6) / 2, 57, 1, '#05070b');
 }
@@ -365,18 +345,14 @@ function setOutputs() {
 
 function tick(now) {
   let t = (now - t0) / 1000;
-  if (t >= scenes[scene][2]) { scene = (scene + 1) % scenes.length; t0 = now; t = 0; if (!scene) { hist = []; level = 0; } }
+  if (t >= scenes[scene][2]) { scene = (scene + 1) % scenes.length; t0 = now; t = 0; if (!scene) level = 0; }
   if (now - last >= 1000) {
     last = now;
     const v = inputs(scene, t), n = need(v);
-    hist.push(v.pm); if (hist.length > 60) hist.shift();
-    let want = level;
-    if (level === 0) want = n.pct >= 100 ? 2 : n.pct >= 33 ? 1 : 0;
-    else if (level === 1) want = n.pct >= 100 ? 2 : n.pct < 25 ? 0 : 1;
-    else want = n.pct < 85 ? (n.pct >= 25 ? 1 : 0) : 2;
-    if (want === pending) held++; else { pending = want; held = 1; }
-    if (want !== level && held >= 2) level = want;
-    draw(v, n);
+    const want = n >= 100 ? 2 : n >= 33 ? 1 : 0;
+    pending = want === level ? 0 : pending + 1;
+    if (pending >= 3) { level += want > level ? 1 : -1; pending = 0; }
+    draw(v);
     setOutputs();
   }
   requestAnimationFrame(tick);
