@@ -46,3 +46,15 @@ GPIO 0, 2, 5, 12 and 15 affect booting (GPIO 0 is only used as the BOOT button i
 ## HC-SR501 settings
 
 Jumper on **H** (repeat trigger), time knob fully anticlockwise, sensitivity mid-way.
+
+## PIR settings (HC-SR501)
+
+For the most accurate "someone in the room":
+
+| Setting | Set to | Why |
+|---|---|---|
+| Jumper | **H** (repeat trigger) | Stays on while someone keeps moving |
+| Time pot (Tx) | Fully **anticlockwise** (about 3 s) | The firmware already keeps the room "occupied" for 1 minute |
+| Sensitivity pot (Sx) | **Middle** | Covers a room without picking up the hallway |
+
+Point it at where people sit or walk, not at a window, heater or the servo. It needs about 1 minute after power-up to settle; the firmware ignores it during that time. Motion only counts when its output stays on for over 1 second, so short glitches are ignored.
