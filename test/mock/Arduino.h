@@ -93,4 +93,8 @@ public:
   String(unsigned long v) : std::string(std::to_string(v)) {}
   String(double v, int d) { char b[32]; snprintf(b, 32, "%.*f", d, v); assign(b); }
   long toInt() const { return atol(c_str()); }
+  String &operator+=(const char *s) { append(s); return *this; }
+  String &operator+=(const std::string &s) { append(s); return *this; }
+  String &operator+=(int v) { append(std::to_string(v)); return *this; }
 };
+#define PROGMEM
